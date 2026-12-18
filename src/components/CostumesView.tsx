@@ -1,0 +1,232 @@
+'use client';
+
+import { useState } from 'react';
+import { Plus, Search, Shirt } from 'lucide-react';
+import { CostumeDTO, formatMoney } from './types';
+
+interface CostumesViewProps {
+  costumes: CostumeDTO[];
+  categories: string[];
+  onCreated: () => void;
+}
+
+export function CostumesView({ costumes, categories, onCreated }: CostumesViewProps) {
+  const [search, setSearch] = useState('');
+  const [catFilter, setCatFilter] = useState('ALL');
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({
+    name: '',
+    category: categories[0] || 'General',
+    size: 'Única',
+    standardPieces: '1',
+    piecesDescription: '',
+    suggestedPrice: '',
+    stockTotal: '1',
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const filtered = costumes.filter((c) => {
+    const matchCat = catFilter === 'ALL' || c.category === catFilter;
+    const q = search.toLowerCase();
+    const matchSearch =
+      !q ||
+      c.name.toLowerCase().includes(q) ||
+      c.code.toLowerCase().includes(q) ||
+      c.category.toLowerCase().includes(q);
+    return matchCat && matchSearch;
+  });
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      const res = await fetch('/api/costumes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'No se pudo guardar el disfraz.');
+        return;
+      }
+      setForm({
+        name: '',
+        category: categories[0] || 'General',
+        size: 'Única',
+        standardPieces: '1',
+        piecesDescription: '',
+        suggestedPrice: '',
+        stockTotal: '1',
+      });
+      setShowForm(false);
+      onCreated();
+    } catch {
+      setError('Error de conexión.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row gap-2.5">
+        <div className="relative flex-1">
+          <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-3" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar disfraz o código..."
+            className="w-full pl-11 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm outline-none"
+          />
+        </div>
+        <select
+          value={catFilter}
+          onChange={(e) => setCatFilter(e.target.value)}
+          className="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium"
+        >
+          <option value="ALL">Todas las categorías</option>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 text-sm shrink-0"
+        >
+          <Plus className="w-5 h-5" />
+          {showForm ? 'Cerrar' : 'Agregar Disfraz'}
+        </button>
+      </div>
+
+      {showForm && (
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white rounded-2xl border border-indigo-200 p-4 space-y-3 shadow-sm"
+        >
+          <h3 className="font-bold text-slate-900">Nuevo Disfraz al Catálogo</h3>
+          {error && (
+            <div className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">
+              {error}
+            </div>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input
+              type="text"
+              placeholder="Nombre del disfraz *"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm sm:col-span-2"
+              required
+            />
+            <select
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
+            >
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              placeholder="Talla (ej. M, 8-10, Única)"
+              value={form.size}
+              onChange={(e) => setForm({ ...form, size: e.target.value })}
+              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
+            />
+            <input
+              type="number"
+              min={1}
+              placeholder="Nro. piezas *"
+              value={form.standardPieces}
+              onChange={(e) => setForm({ ...form, standardPieces: e.target.value })}
+              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
+              required
+            />
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              placeholder="Precio sugerido ($)"
+              value={form.suggestedPrice}
+              onChange={(e) => setForm({ ...form, suggestedPrice: e.target.value })}
+              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Qué piezas incluye (ej. capa, máscara, traje)"
+              value={form.piecesDescription}
+              onChange={(e) => setForm({ ...form, piecesDescription: e.target.value })}
+              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm sm:col-span-2"
+            />
+            <input
+              type="number"
+              min={1}
+              placeholder="Cantidad disponible"
+              value={form.stockTotal}
+              onChange={(e) => setForm({ ...form, stockTotal: e.target.value })}
+              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
+            />
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-6 py-2.5 bg-indigo-600 text-white font-semibold rounded-xl text-sm"
+            >
+              {saving ? 'Guardando...' : 'Guardar Disfraz'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {filtered.length === 0 ? (
+        <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-10 text-center">
+          <Shirt className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+          <p className="font-semibold text-slate-700">No hay disfraces en el catálogo</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {filtered.map((c) => (
+            <div
+              key={c.id}
+              className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex justify-between items-start"
+            >
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-xs font-mono text-slate-400">{c.code}</span>
+                  <span className="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-medium">
+                    {c.category}
+                  </span>
+                </div>
+                <h3 className="font-bold text-slate-900">{c.name}</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Talla: {c.size} · {c.standardPieces} piezas
+                  {c.piecesDescription ? ` (${c.piecesDescription})` : ''}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="font-bold text-indigo-700">{formatMoney(c.suggestedPrice)}</p>
+                <p
+                  className={`text-xs font-semibold mt-1 ${
+                    c.stockAvailable > 0 ? 'text-emerald-600' : 'text-rose-600'
+                  }`}
+                >
+                  Disp: {c.stockAvailable}/{c.stockTotal}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

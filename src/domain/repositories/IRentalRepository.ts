@@ -1,0 +1,54 @@
+import {
+  GuaranteeStatus,
+  GuaranteeType,
+  PaymentMethod,
+  Rental,
+  RentalStatus,
+} from '../entities/types';
+
+export interface RentalFilters {
+  status?: 'ALL' | 'NOT_RETURNED' | 'ACTIVE' | 'OVERDUE' | 'RETURNED' | 'CANCELLED' | 'GUARANTEE_HELD';
+  search?: string;
+  category?: string;
+  customerId?: string;
+  fromDate?: Date;
+  toDate?: Date;
+}
+
+export interface CreateRentalRecordInput {
+  contractCode: string;
+  customerId: string;
+  costumeId?: string | null;
+  costumeName: string;
+  category: string;
+  piecesCount: number;
+  piecesDetail?: string | null;
+  rentalDate: Date;
+  expectedReturnDate: Date;
+  rentalPrice: number;
+  discount: number;
+  totalCharged: number;
+  paymentMethod: PaymentMethod;
+  hasGuarantee: boolean;
+  guaranteeType: GuaranteeType;
+  guaranteeAmount: number;
+  guaranteeDescription?: string | null;
+  guaranteeStatus: GuaranteeStatus;
+  notes?: string | null;
+}
+
+export interface CompleteReturnInput {
+  actualReturnDate: Date;
+  additionalCharges: number;
+  guaranteeStatus: GuaranteeStatus;
+  notes?: string | null;
+}
+
+export interface IRentalRepository {
+  findAll(filters?: RentalFilters): Promise<Rental[]>;
+  findById(id: string): Promise<Rental | null>;
+  countAll(): Promise<number>;
+  create(input: CreateRentalRecordInput): Promise<Rental>;
+  markReturned(id: string, input: CompleteReturnInput): Promise<Rental>;
+  updateStatus(id: string, status: RentalStatus, notes?: string | null): Promise<Rental>;
+}

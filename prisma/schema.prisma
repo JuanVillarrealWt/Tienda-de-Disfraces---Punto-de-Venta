@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id               String   @id @default(cuid())
+  fullName         String
+  documentId       String?  @unique
+  phone            String
+  secondaryPhone   String?
+  address          String
+  addressReference String?
+  notes            String?
+  status           String   @default("ACTIVE")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  rentals          Rental[]
+
+  @@index([fullName])
+  @@index([phone])
+}
+
+model Costume {
+  id                String   @id @default(cuid())
+  code              String   @unique
+  name              String
+  category          String
+  size              String
+  standardPieces    Int      @default(1)
+  piecesDescription String?
+  suggestedPrice    Float    @default(0)
+  stockTotal        Int      @default(1)
+  stockAvailable    Int      @default(1)
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  rentals           Rental[]
+
+  @@index([category])
+  @@index([name])
+}
+
+model Rental {
+  id                   String              @id @default(cuid())
+  contractCode         String              @unique
+  customerId           String
+  customer             Customer            @relation(fields: [customerId], references: [id])
+  costumeId            String?
+  costume              Costume?            @relation(fields: [costumeId], references: [id])
+  costumeName          String
+  category             String              @default("General")
+  piecesCount          Int                 @default(1)
+  piecesDetail         String?
+  rentalDate           DateTime            @default(now())
+  expectedReturnDate   DateTime
+  actualReturnDate     DateTime?
+  rentalPrice          Float
+  discount             Float               @default(0)
+  totalCharged         Float
+  paymentMethod        String              @default("CASH")
+  hasGuarantee         Boolean             @default(false)
+  guaranteeType        String              @default("NONE")
+  guaranteeAmount      Float               @default(0)
+  guaranteeDescription String?
+  guaranteeStatus      String              @default("NOT_APPLICABLE")
+  additionalCharges    Float               @default(0)
+  status               String              @default("ACTIVE")
+  notes                String?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  movements            FinancialMovement[]
+
+  @@index([status])
+  @@index([customerId])
+  @@index([category])
+  @@index([expectedReturnDate])
+}
+
+model FinancialMovement {
+  id            String    @id @default(cuid())
+  type          String
+  amount        Float
+  paymentMethod String    @default("CASH")
+  rentalId      String?
+  rental        Rental?   @relation(fields: [rentalId], references: [id])
+  concept       String
+  notes         String?
+  isReversed    Boolean   @default(false)
+  reversedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([type])
+  @@index([createdAt])
+  @@index([rentalId])
+}
+
+model CashRegisterClose {
+  id                     String   @id @default(cuid())
+  closeDate              DateTime @default(now())
+  openingBalance         Float
+  cashIncome             Float
+  digitalIncome          Float
+  cashGuaranteesReceived Float
+  cashGuaranteesReturned Float
+  expenses               Float
+  expectedCashBalance    Float
+  countedCashBalance     Float
+  difference             Float
+  notes                  String?
+  createdAt              DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  entityType String
+  entityId   String
+  action     String
+  summary    String
+  details    String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}

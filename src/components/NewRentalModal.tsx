@@ -1,0 +1,689 @@
+'use client';
+
+import { useState } from 'react';
+import { Camera, Sparkles, UserPlus, X } from 'lucide-react';
+import { CostumeDTO, CustomerDTO } from './types';
+
+interface NewRentalModalProps {
+  customers: CustomerDTO[];
+  costumes: CostumeDTO[];
+  categories: string[];
+  onClose: () => void;
+  onCreated: () => void;
+}
+
+export function NewRentalModal({
+  customers,
+  costumes,
+  categories,
+  onClose,
+  onCreated,
+}: NewRentalModalProps) {
+  const [showAI, setShowAI] = useState(false);
+  const [aiText, setAiText] = useState('');
+  const [aiImageBase64, setAiImageBase64] = useState<string | null>(null);
+  const [aiImageMime, setAiImageMime] = useState<string>('image/jpeg');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiMessage, setAiMessage] = useState('');
+
+  const [isNewCustomer, setIsNewCustomer] = useState(customers.length === 0);
+  const [customerId, setCustomerId] = useState(customers[0]?.id || '');
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [newCustomer, setNewCustomer] = useState({
+    fullName: '',
+    phone: '',
+    documentId: '',
+    address: '',
+    addressReference: '',
+  });
+
+  const [costumeId, setCostumeId] = useState('');
+  const [costumeName, setCostumeName] = useState('');
+  const [category, setCategory] = useState(categories[0] || 'General');
+  const [piecesCount, setPiecesCount] = useState('1');
+  const [piecesDetail, setPiecesDetail] = useState('');
+
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const [expectedReturnDate, setExpectedReturnDate] = useState(
+    tomorrow.toISOString().slice(0, 10)
+  );
+
+  const [rentalPrice, setRentalPrice] = useState('');
+  const [discount, setDiscount] = useState('0');
+  const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'TRANSFER' | 'CARD' | 'OTHER'>('CASH');
+
+  const [hasGuarantee, setHasGuarantee] = useState(false);
+  const [guaranteeType, setGuaranteeType] = useState<'CASH' | 'TRANSFER' | 'DOCUMENT' | 'OBJECT'>('CASH');
+  const [guaranteeAmount, setGuaranteeAmount] = useState('');
+  const [guaranteeDescription, setGuaranteeDescription] = useState('');
+  const [notes, setNotes] = useState('');
+  const [showExtraCustomer, setShowExtraCustomer] = useState(false);
+  const [showExtraCostume, setShowExtraCostume] = useState(false);
+  const [showExtraPayment, setShowExtraPayment] = useState(false);
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const filteredCustomers = customers.filter((c) => {
+    const q = customerSearch.toLowerCase();
+    return (
+      c.fullName.toLowerCase().includes(q) ||
+      c.phone.includes(q) ||
+      (c.documentId && c.documentId.includes(q))
+    );
+  });
+
+  function handleSelectCostume(id: string) {
+    setCostumeId(id);
+    const found = costumes.find((c) => c.id === id);
+    if (found) {
+      setCostumeName(found.name);
+      setCategory(found.category);
+      setPiecesCount(String(found.standardPieces));
+      setPiecesDetail(found.piecesDescription || '');
+      if (found.suggestedPrice > 0) {
+        setRentalPrice(String(found.suggestedPrice));
+      }
+    }
+  }
+
+  function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAiImageMime(file.type || 'image/jpeg');
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setAiImageBase64(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function handleRunAI() {
+    setAiLoading(true);
+    setAiMessage('');
+    setError('');
+    try {
+      const res = await fetch('/api/rentals/parse-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: aiText,
+          imageBase64: aiImageBase64,
+          mimeType: aiImageMime,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'No se pudo procesar con IA.');
+        return;
+      }
+      const d = data.draft;
+      if (d.customerName || d.phone || d.address) {
+        const matched = customers.find(
+          (c) =>
+            (d.phone && c.phone.includes(d.phone.replace(/\D/g, '').slice(-7))) ||
+            (d.customerName && c.fullName.toLowerCase().includes(d.customerName.toLowerCase()))
+        );
+        if (matched) {
+          setIsNewCustomer(false);
+          setCustomerId(matched.id);
+        } else {
+          setIsNewCustomer(true);
+          setNewCustomer((prev) => ({
+            ...prev,
+            fullName: d.customerName || prev.fullName,
+            phone: d.phone || prev.phone,
+            documentId: d.documentId || prev.documentId,
+            address: d.address || prev.address,
+          }));
+        }
+      }
+      if (d.costumeName) {
+        setCostumeId('');
+        setCostumeName(d.costumeName);
+      }
+      if (d.category) setCategory(d.category);
+      if (d.piecesCount) setPiecesCount(String(d.piecesCount));
+      if (d.piecesDetail) setPiecesDetail(d.piecesDetail);
+      if (d.rentalPrice != null) setRentalPrice(String(d.rentalPrice));
+      if (d.paymentMethod) setPaymentMethod(d.paymentMethod);
+      if (d.expectedReturnDate) setExpectedReturnDate(d.expectedReturnDate);
+      if (d.hasGuarantee) {
+        setHasGuarantee(true);
+        if (d.guaranteeType && d.guaranteeType !== 'NONE') {
+          setGuaranteeType(d.guaranteeType);
+        }
+        if (d.guaranteeAmount != null) setGuaranteeAmount(String(d.guaranteeAmount));
+        if (d.guaranteeDescription) setGuaranteeDescription(d.guaranteeDescription);
+      }
+      if (d.notes) setNotes(d.notes);
+
+      setAiMessage(
+        d.confidenceNote || '¡Listo! Revisa los datos rellenados abajo y presiona Guardar.'
+      );
+      setShowAI(false);
+    } catch {
+      setError('Error al conectar con el lector inteligente.');
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setSaving(true);
+    try {
+      const payload = {
+        customerId: isNewCustomer ? undefined : customerId,
+        quickCustomer: isNewCustomer ? newCustomer : undefined,
+        costumeId: costumeId || null,
+        costumeName,
+        category,
+        piecesCount: Number(piecesCount || 1),
+        piecesDetail,
+        expectedReturnDate,
+        rentalPrice: Number(rentalPrice || 0),
+        discount: Number(discount || 0),
+        paymentMethod,
+        hasGuarantee,
+        guaranteeType: hasGuarantee ? guaranteeType : 'NONE',
+        guaranteeAmount: hasGuarantee ? Number(guaranteeAmount || 0) : 0,
+        guaranteeDescription: hasGuarantee ? guaranteeDescription : null,
+        notes,
+      };
+
+      const res = await fetch('/api/rentals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'No se pudo guardar el alquiler.');
+        return;
+      }
+      onCreated();
+    } catch {
+      setError('Error de conexión al guardar.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const netTotal = Math.max(0, Number(rentalPrice || 0) - Number(discount || 0));
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="bg-white w-full max-w-2xl max-h-[94vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl shadow-2xl">
+        <div className="sticky top-0 z-10 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">Nuevo Alquiler</h2>
+            <p className="text-xs text-slate-500">Completa los datos o usa la IA</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-full hover:bg-slate-100 text-slate-500"
+          >
+            <X className="w-6 h-6" />
+          </button>
+        </div>
+
+        <div className="p-5 space-y-5">
+          {/* Botón mágico IA WhatsApp / Foto */}
+          <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-2xl p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Sparkles className="w-5 h-5 text-indigo-600 shrink-0" />
+                <div>
+                  <p className="text-sm font-bold text-indigo-950">
+                    Leer chat de WhatsApp o Foto
+                  </p>
+                  <p className="text-xs text-indigo-700">
+                    Pega un mensaje o sube foto de lo anotado para llenar todo solo
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAI(!showAI)}
+                className="px-3.5 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-xl shadow-xs hover:bg-indigo-700 shrink-0"
+              >
+                {showAI ? 'Ocultar' : 'Usar IA'}
+              </button>
+            </div>
+
+            {showAI && (
+              <div className="mt-4 space-y-3 pt-3 border-t border-indigo-200/70">
+                <textarea
+                  rows={3}
+                  value={aiText}
+                  onChange={(e) => setAiText(e.target.value)}
+                  placeholder="Pega aquí el chat de WhatsApp (ej. Hola soy María Pérez, cel 099..., dirección..., quiero el disfraz de Spiderman 4 piezas a $15...)"
+                  className="w-full rounded-xl border border-indigo-200 bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="flex items-center gap-2 px-4 py-2.5 bg-white border border-indigo-300 rounded-xl text-sm font-medium text-indigo-700 cursor-pointer hover:bg-indigo-50">
+                    <Camera className="w-4 h-4" />
+                    <span>{aiImageBase64 ? 'Foto cargada ✓' : 'Subir foto / captura'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={aiLoading}
+                    onClick={handleRunAI}
+                    className="ml-auto px-5 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 disabled:opacity-50"
+                  >
+                    {aiLoading ? 'Leyendo datos...' : 'Extraer datos con IA'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {aiMessage && (
+            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm rounded-xl p-3">
+              {aiMessage}
+            </div>
+          )}
+
+          {error && (
+            <div className="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl p-3">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {/* 1. Cliente */}
+            <section className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-slate-800 text-base">1. Datos del Cliente</h3>
+                <button
+                  type="button"
+                  onClick={() => setIsNewCustomer(!isNewCustomer)}
+                  className="flex items-center gap-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  {isNewCustomer ? 'Elegir existente' : 'Cliente nuevo'}
+                </button>
+              </div>
+
+              {!isNewCustomer ? (
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    value={customerSearch}
+                    onChange={(e) => setCustomerSearch(e.target.value)}
+                    placeholder="Buscar cliente por nombre o teléfono..."
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <select
+                    value={customerId}
+                    onChange={(e) => setCustomerId(e.target.value)}
+                    className="w-full px-3.5 py-3 bg-white border border-slate-300 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500"
+                    required
+                  >
+                    <option value="">-- Selecciona un cliente --</option>
+                    {filteredCustomers.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.fullName} — {c.phone} ({c.address})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      placeholder="Nombre completo *"
+                      value={newCustomer.fullName}
+                      onChange={(e) =>
+                        setNewCustomer({ ...newCustomer, fullName: e.target.value })
+                      }
+                      className="w-full px-3.5 py-3 bg-white border border-slate-300 rounded-xl text-sm"
+                      required
+                    />
+                    <input
+                      type="tel"
+                      placeholder="Teléfono / WhatsApp *"
+                      value={newCustomer.phone}
+                      onChange={(e) =>
+                        setNewCustomer({ ...newCustomer, phone: e.target.value })
+                      }
+                      className="w-full px-3.5 py-3 bg-white border border-slate-300 rounded-xl text-sm"
+                      required
+                    />
+                    <input
+                      type="text"
+                      placeholder="Dirección *"
+                      value={newCustomer.address}
+                      onChange={(e) =>
+                        setNewCustomer({ ...newCustomer, address: e.target.value })
+                      }
+                      className="w-full px-3.5 py-3 bg-white border border-slate-300 rounded-xl text-sm sm:col-span-2"
+                      required
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowExtraCustomer(!showExtraCustomer)}
+                    className="text-xs font-semibold text-indigo-600 hover:underline"
+                  >
+                    {showExtraCustomer
+                      ? '− Ocultar cédula / referencia'
+                      : '+ Agregar cédula o referencia (opcional)'}
+                  </button>
+                  {showExtraCustomer && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        type="text"
+                        placeholder="Cédula / DNI (opcional)"
+                        value={newCustomer.documentId}
+                        onChange={(e) =>
+                          setNewCustomer({ ...newCustomer, documentId: e.target.value })
+                        }
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Referencia de casa (opcional)"
+                        value={newCustomer.addressReference}
+                        onChange={(e) =>
+                          setNewCustomer({ ...newCustomer, addressReference: e.target.value })
+                        }
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+
+            {/* 2. Disfraz y Piezas */}
+            <section className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+              <h3 className="font-bold text-slate-800 text-base">2. Disfraz y Piezas</h3>
+              {costumes.length > 0 && (
+                <select
+                  value={costumeId}
+                  onChange={(e) => handleSelectCostume(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
+                >
+                  <option value="">-- Elegir del catálogo (o escribir abajo) --</option>
+                  {costumes.map((c) => (
+                    <option key={c.id} value={c.id} disabled={c.stockAvailable < 1}>
+                      {c.name} ({c.category}) — {c.standardPieces} pzas — Disp: {c.stockAvailable}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  placeholder="¿Qué disfraz lleva? *"
+                  value={costumeName}
+                  onChange={(e) => setCostumeName(e.target.value)}
+                  className="w-full px-3.5 py-3 bg-white border border-slate-300 rounded-xl text-sm sm:col-span-2"
+                  required
+                />
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Número de piezas *
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPiecesCount(String(Math.max(1, Number(piecesCount || 1) - 1)))
+                      }
+                      className="w-11 h-11 rounded-xl bg-white border border-slate-300 font-bold text-lg text-slate-700"
+                    >
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      min={1}
+                      value={piecesCount}
+                      onChange={(e) => setPiecesCount(e.target.value)}
+                      className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-center font-bold"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPiecesCount(String(Number(piecesCount || 1) + 1))
+                      }
+                      className="w-11 h-11 rounded-xl bg-white border border-slate-300 font-bold text-lg text-slate-700"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Fecha de devolución *
+                  </label>
+                  <input
+                    type="date"
+                    value={expectedReturnDate}
+                    onChange={(e) => setExpectedReturnDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
+                    required
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowExtraCostume(!showExtraCostume)}
+                className="text-xs font-semibold text-indigo-600 hover:underline"
+              >
+                {showExtraCostume
+                  ? '− Ocultar categoría y detalle de piezas'
+                  : '+ Elegir categoría o anotar qué piezas lleva (opcional)'}
+              </button>
+
+              {showExtraCostume && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
+                  >
+                    {categories.map((cat) => (
+                      <option key={cat} value={cat}>
+                        Categoría: {cat}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Detalle (ej. vestido, corona, varita)"
+                    value={piecesDetail}
+                    onChange={(e) => setPiecesDetail(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
+                  />
+                </div>
+              )}
+            </section>
+
+            {/* 3. Cobro y Garantía Opcional */}
+            <section className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+              <h3 className="font-bold text-slate-800 text-base">3. Cobro y Garantía</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    ¿Cuánto se cobra? ($) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min={0}
+                    placeholder="0.00"
+                    value={rentalPrice}
+                    onChange={(e) => setRentalPrice(e.target.value)}
+                    className="w-full px-3.5 py-3 bg-white border border-slate-300 rounded-xl text-base font-bold"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    ¿Cómo paga?
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('CASH')}
+                      className={`py-3 rounded-xl text-sm font-semibold border ${
+                        paymentMethod === 'CASH'
+                          ? 'bg-indigo-600 text-white border-indigo-600'
+                          : 'bg-white text-slate-700 border-slate-300'
+                      }`}
+                    >
+                      Efectivo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('TRANSFER')}
+                      className={`py-3 rounded-xl text-sm font-semibold border ${
+                        paymentMethod === 'TRANSFER'
+                          ? 'bg-indigo-600 text-white border-indigo-600'
+                          : 'bg-white text-slate-700 border-slate-300'
+                      }`}
+                    >
+                      Transferencia
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-slate-200">
+                <label className="flex items-center justify-between cursor-pointer py-1">
+                  <div>
+                    <span className="font-semibold text-sm text-slate-800">
+                      ¿Deja garantía? (Opcional)
+                    </span>
+                    <p className="text-xs text-slate-500">
+                      Actívalo solo si el cliente deja dinero, cédula u objeto
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={hasGuarantee}
+                    onChange={(e) => setHasGuarantee(e.target.checked)}
+                    className="w-5 h-5 accent-indigo-600 rounded"
+                  />
+                </label>
+
+                {hasGuarantee && (
+                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <select
+                      value={guaranteeType}
+                      onChange={(e) =>
+                        setGuaranteeType(
+                          e.target.value as 'CASH' | 'TRANSFER' | 'DOCUMENT' | 'OBJECT'
+                        )
+                      }
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
+                    >
+                      <option value="CASH">Dinero en efectivo</option>
+                      <option value="TRANSFER">Transferencia</option>
+                      <option value="DOCUMENT">Documento (Cédula/Licencia)</option>
+                      <option value="OBJECT">Objeto en prenda</option>
+                    </select>
+
+                    {guaranteeType === 'CASH' || guaranteeType === 'TRANSFER' ? (
+                      <input
+                        type="number"
+                        step="0.01"
+                        min={0.01}
+                        placeholder="Monto de garantía ($) *"
+                        value={guaranteeAmount}
+                        onChange={(e) => setGuaranteeAmount(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
+                        required
+                      />
+                    ) : (
+                      <input
+                        type="text"
+                        placeholder="Qué deja (ej. Cédula original) *"
+                        value={guaranteeDescription}
+                        onChange={(e) => setGuaranteeDescription(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
+                        required
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowExtraPayment(!showExtraPayment)}
+                className="text-xs font-semibold text-indigo-600 hover:underline"
+              >
+                {showExtraPayment
+                  ? '− Ocultar descuento y notas'
+                  : '+ Agregar descuento o nota (opcional)'}
+              </button>
+
+              {showExtraPayment && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="number"
+                    step="0.01"
+                    min={0}
+                    placeholder="Descuento ($)"
+                    value={discount}
+                    onChange={(e) => setDiscount(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Notas adicionales (opcional)"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
+                  />
+                </div>
+              )}
+            </section>
+
+            <div className="flex items-center justify-between pt-2">
+              <div>
+                <p className="text-xs text-slate-500">Total a cobrar alquiler</p>
+                <p className="text-2xl font-bold text-indigo-700">${netTotal.toFixed(2)}</p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md disabled:opacity-60"
+                >
+                  {saving ? 'Guardando...' : 'Guardar Alquiler'}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}

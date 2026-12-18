@@ -1,0 +1,185 @@
+'use client';
+
+import { useState } from 'react';
+import { CheckCircle2, X } from 'lucide-react';
+import { formatMoney, GUARANTEE_TYPE_LABELS, RentalDTO } from './types';
+
+interface ReturnRentalModalProps {
+  rental: RentalDTO;
+  onClose: () => void;
+  onReturned: () => void;
+}
+
+export function ReturnRentalModal({
+  rental,
+  onClose,
+  onReturned,
+}: ReturnRentalModalProps) {
+  const [lateFee, setLateFee] = useState('0');
+  const [damageFee, setDamageFee] = useState('0');
+  const [feePaymentMethod, setFeePaymentMethod] = useState<'CASH' | 'TRANSFER'>('CASH');
+  const [guaranteeResolution, setGuaranteeResolution] = useState<'RETURNED' | 'FORFEITED'>('RETURNED');
+  const [notes, setNotes] = useState(rental.notes || '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleConfirm(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/rentals/${rental.id}/return`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lateFee: Number(lateFee || 0),
+          damageFee: Number(damageFee || 0),
+          feePaymentMethod,
+          guaranteeResolution: rental.hasGuarantee ? guaranteeResolution : 'NOT_APPLICABLE',
+          notes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Error al registrar la devolución.');
+        return;
+      }
+      onReturned();
+    } catch {
+      setError('Error de conexión.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">Registrar Devolución</h2>
+            <p className="text-xs text-slate-500">
+              {rental.contractCode} — {rental.customer?.fullName}
+            </p>
+          </div>
+          <button onClick={onClose} className="p-2 rounded-full hover:bg-slate-100">
+            <X className="w-5 h-5 text-slate-500" />
+          </button>
+        </div>
+
+        <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-3.5 text-sm">
+          <p className="font-bold text-indigo-950">{rental.costumeName}</p>
+          <p className="text-indigo-800">
+            Debe entregar: <strong>{rental.piecesCount} piezas</strong>
+            {rental.piecesDetail ? ` (${rental.piecesDetail})` : ''}
+          </p>
+        </div>
+
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl p-3">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleConfirm} className="space-y-4">
+          {rental.hasGuarantee && (
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2">
+              <p className="text-sm font-bold text-amber-950">
+                Garantía dejada: {GUARANTEE_TYPE_LABELS[rental.guaranteeType]}{' '}
+                {rental.guaranteeAmount > 0
+                  ? formatMoney(rental.guaranteeAmount)
+                  : rental.guaranteeDescription}
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setGuaranteeResolution('RETURNED')}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-semibold border ${
+                    guaranteeResolution === 'RETURNED'
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-white text-slate-700 border-slate-300'
+                  }`}
+                >
+                  Devolver al cliente
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGuaranteeResolution('FORFEITED')}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-semibold border ${
+                    guaranteeResolution === 'FORFEITED'
+                      ? 'bg-rose-600 text-white border-rose-600'
+                      : 'bg-white text-slate-700 border-slate-300'
+                  }`}
+                >
+                  Retener por daño/mora
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Mora por atraso ($)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min={0}
+                value={lateFee}
+                onChange={(e) => setLateFee(e.target.value)}
+                className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Cobro daño/pieza ($)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min={0}
+                value={damageFee}
+                onChange={(e) => setDamageFee(e.target.value)}
+                className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm"
+              />
+            </div>
+          </div>
+
+          {(Number(lateFee) > 0 || Number(damageFee) > 0) && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Método de pago de cargos extra
+              </label>
+              <select
+                value={feePaymentMethod}
+                onChange={(e) => setFeePaymentMethod(e.target.value as 'CASH' | 'TRANSFER')}
+                className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm"
+              >
+                <option value="CASH">Efectivo</option>
+                <option value="TRANSFER">Transferencia</option>
+              </select>
+            </div>
+          )}
+
+          <input
+            type="text"
+            placeholder="Observaciones de devolución (opcional)"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
+          />
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-md flex items-center justify-center gap-2"
+          >
+            <CheckCircle2 className="w-5 h-5" />
+            {saving ? 'Guardando...' : 'Confirmar Devolución'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
