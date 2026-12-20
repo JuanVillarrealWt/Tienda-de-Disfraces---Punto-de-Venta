@@ -190,12 +190,12 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 pb-20 sm:pb-6">
+    <div className="min-h-screen flex flex-col bg-stone-50 pb-20 sm:pb-6">
       {/* Header superior */}
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3">
+      <header className="sticky top-0 z-30 bg-white border-b border-stone-200 px-4 py-3">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
@@ -205,11 +205,11 @@ export default function HomePage() {
           </div>
 
           {/* Navegación Desktop */}
-          <nav className="hidden sm:flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <nav className="hidden sm:flex items-center gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200">
             <button
               onClick={() => setActiveTab('RENTALS')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-                activeTab === 'RENTALS' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600'
+                activeTab === 'RENTALS' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
               }`}
             >
               <ClipboardList className="w-4 h-4" /> Alquileres
@@ -217,7 +217,7 @@ export default function HomePage() {
             <button
               onClick={() => setActiveTab('CUSTOMERS')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-                activeTab === 'CUSTOMERS' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600'
+                activeTab === 'CUSTOMERS' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
               }`}
             >
               <Users className="w-4 h-4" /> Clientes
@@ -225,7 +225,7 @@ export default function HomePage() {
             <button
               onClick={() => setActiveTab('COSTUMES')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-                activeTab === 'COSTUMES' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600'
+                activeTab === 'COSTUMES' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
               }`}
             >
               <Shirt className="w-4 h-4" /> Disfraces
@@ -233,7 +233,7 @@ export default function HomePage() {
             <button
               onClick={() => setActiveTab('FINANCE')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-                activeTab === 'FINANCE' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600'
+                activeTab === 'FINANCE' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
               }`}
             >
               <Wallet className="w-4 h-4" /> Caja y Auditoría
@@ -243,7 +243,7 @@ export default function HomePage() {
           <button
             onClick={handleLogout}
             title="Cerrar sesión"
-            className="p-2 rounded-xl text-slate-500 hover:bg-slate-100"
+            className="p-2 rounded-xl text-slate-500 hover:bg-stone-100"
           >
             <LogOut className="w-5 h-5" />
           </button>
@@ -306,7 +306,7 @@ export default function HomePage() {
       {activeTab === 'RENTALS' && (
         <button
           onClick={() => setShowNewRental(true)}
-          className="sm:hidden fixed right-4 bottom-20 z-30 w-14 h-14 rounded-full bg-indigo-600 text-white shadow-lg flex items-center justify-center active:scale-95"
+          className="sm:hidden fixed right-4 bottom-20 z-30 w-14 h-14 rounded-full bg-teal-700 text-white shadow-lg flex items-center justify-center active:scale-95"
           aria-label="Nuevo Alquiler"
         >
           <Plus className="w-7 h-7" />
@@ -314,11 +314,11 @@ export default function HomePage() {
       )}
 
       {/* Barra inferior móvil */}
-      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-4 py-1.5">
+      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-stone-200 grid grid-cols-4 py-1.5">
         <button
           onClick={() => setActiveTab('RENTALS')}
           className={`flex flex-col items-center py-1 text-[11px] font-semibold ${
-            activeTab === 'RENTALS' ? 'text-indigo-600' : 'text-slate-500'
+            activeTab === 'RENTALS' ? 'text-teal-700' : 'text-slate-500'
           }`}
         >
           <ClipboardList className="w-5 h-5 mb-0.5" />
@@ -327,7 +327,7 @@ export default function HomePage() {
         <button
           onClick={() => setActiveTab('CUSTOMERS')}
           className={`flex flex-col items-center py-1 text-[11px] font-semibold ${
-            activeTab === 'CUSTOMERS' ? 'text-indigo-600' : 'text-slate-500'
+            activeTab === 'CUSTOMERS' ? 'text-teal-700' : 'text-slate-500'
           }`}
         >
           <Users className="w-5 h-5 mb-0.5" />
@@ -336,7 +336,7 @@ export default function HomePage() {
         <button
           onClick={() => setActiveTab('COSTUMES')}
           className={`flex flex-col items-center py-1 text-[11px] font-semibold ${
-            activeTab === 'COSTUMES' ? 'text-indigo-600' : 'text-slate-500'
+            activeTab === 'COSTUMES' ? 'text-teal-700' : 'text-slate-500'
           }`}
         >
           <Shirt className="w-5 h-5 mb-0.5" />
@@ -345,7 +345,7 @@ export default function HomePage() {
         <button
           onClick={() => setActiveTab('FINANCE')}
           className={`flex flex-col items-center py-1 text-[11px] font-semibold ${
-            activeTab === 'FINANCE' ? 'text-indigo-600' : 'text-slate-500'
+            activeTab === 'FINANCE' ? 'text-teal-700' : 'text-slate-500'
           }`}
         >
           <Wallet className="w-5 h-5 mb-0.5" />

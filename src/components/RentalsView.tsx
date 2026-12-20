@@ -64,17 +64,17 @@ export function RentalsView({
     <div className="space-y-4">
       {/* Tarjetas rápidas del día */}
       <div className="grid grid-cols-3 gap-2.5">
-        <div className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-2xs">
+        <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-2xs">
           <p className="text-xs text-slate-500 font-medium">Activos</p>
-          <p className="text-2xl font-bold text-indigo-600">{activeCount}</p>
+          <p className="text-2xl font-bold text-slate-900">{activeCount}</p>
         </div>
         <div className="bg-white rounded-2xl p-3.5 border border-rose-200 shadow-2xs">
-          <p className="text-xs text-rose-600 font-medium">Atrasados</p>
-          <p className="text-2xl font-bold text-rose-600">{overdueCount}</p>
+          <p className="text-xs text-rose-700 font-medium">Atrasados</p>
+          <p className="text-2xl font-bold text-rose-700">{overdueCount}</p>
         </div>
         <div className="bg-white rounded-2xl p-3.5 border border-amber-200 shadow-2xs">
-          <p className="text-xs text-amber-700 font-medium">Garantías</p>
-          <p className="text-2xl font-bold text-amber-600">{guaranteeCount}</p>
+          <p className="text-xs text-amber-800 font-medium">Garantías</p>
+          <p className="text-2xl font-bold text-amber-700">{guaranteeCount}</p>
         </div>
       </div>
 
@@ -87,13 +87,13 @@ export function RentalsView({
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Buscar cliente, teléfono, disfraz o código..."
-            className="w-full pl-11 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full pl-11 pr-4 py-2.5 bg-white border border-stone-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-teal-600"
           />
         </div>
         <select
           value={categoryFilter}
           onChange={(e) => onCategoryFilterChange(e.target.value)}
-          className="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium outline-none"
+          className="px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm font-medium outline-none"
         >
           <option value="ALL">Todas las categorías</option>
           {categories.map((cat) => (
@@ -104,7 +104,7 @@ export function RentalsView({
         </select>
         <button
           onClick={onNewRental}
-          className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 text-sm shrink-0"
+          className="px-5 py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 text-sm shrink-0"
         >
           <Plus className="w-5 h-5" />
           Nuevo Alquiler
@@ -175,7 +175,7 @@ export function RentalsView({
                         </span>
                       )}
                       {r.status === 'ACTIVE' && (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 font-semibold">
                           Por devolver
                         </span>
                       )}
@@ -193,7 +193,7 @@ export function RentalsView({
 
                     <h3 className="font-bold text-slate-900 text-base">
                       {r.costumeName}{' '}
-                      <span className="text-sm font-medium text-indigo-600">
+                      <span className="text-sm font-medium text-teal-700">
                         ({r.piecesCount} {r.piecesCount === 1 ? 'pieza' : 'piezas'})
                       </span>
                     </h3>
@@ -203,7 +203,7 @@ export function RentalsView({
                         {r.items.map((it) => (
                           <span
                             key={it.id}
-                            className="text-[11px] bg-indigo-50 text-indigo-800 border border-indigo-100 px-2 py-0.5 rounded-lg font-medium"
+                            className="text-[11px] bg-stone-100 text-slate-700 border border-stone-200 px-2 py-0.5 rounded-lg font-medium"
                           >
                             {it.costumeName} · {it.piecesCount} pza{it.piecesCount === 1 ? '' : 's'}
                             {it.unitPrice > 0 ? ` (${formatMoney(it.unitPrice)})` : ''}
@@ -218,7 +218,7 @@ export function RentalsView({
                         <a
                           href={`tel:${r.customer.phone}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 text-indigo-600 text-xs ml-1 underline"
+                          className="inline-flex items-center gap-1 text-teal-700 text-xs ml-1 underline"
                         >
                           <Phone className="w-3 h-3" />
                           {r.customer.phone}

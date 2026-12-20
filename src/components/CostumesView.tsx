@@ -97,7 +97,7 @@ export function CostumesView({ costumes, categories, onCreated }: CostumesViewPr
         </select>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 text-sm shrink-0"
+          className="px-5 py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 text-sm shrink-0"
         >
           <Plus className="w-5 h-5" />
           {showForm ? 'Cerrar' : 'Agregar Disfraz'}
@@ -107,7 +107,7 @@ export function CostumesView({ costumes, categories, onCreated }: CostumesViewPr
       {showForm && (
         <form
           onSubmit={handleSubmit}
-          className="bg-white rounded-2xl border border-indigo-200 p-4 space-y-3 shadow-sm"
+          className="bg-white rounded-2xl border border-stone-300 p-4 space-y-3 shadow-sm"
         >
           <h3 className="font-bold text-slate-900">Nuevo Disfraz al Catálogo</h3>
           {error && (
@@ -180,7 +180,7 @@ export function CostumesView({ costumes, categories, onCreated }: CostumesViewPr
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-2.5 bg-indigo-600 text-white font-semibold rounded-xl text-sm"
+              className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm"
             >
               {saving ? 'Guardando...' : 'Guardar Disfraz'}
             </button>
@@ -203,7 +203,7 @@ export function CostumesView({ costumes, categories, onCreated }: CostumesViewPr
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-xs font-mono text-slate-400">{c.code}</span>
-                  <span className="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-medium">
+                  <span className="text-xs bg-stone-100 text-slate-700 border border-stone-200 px-2 py-0.5 rounded-full font-medium">
                     {c.category}
                   </span>
                 </div>
@@ -214,7 +214,7 @@ export function CostumesView({ costumes, categories, onCreated }: CostumesViewPr
                 </p>
               </div>
               <div className="text-right">
-                <p className="font-bold text-indigo-700">{formatMoney(c.suggestedPrice)}</p>
+                <p className="font-bold text-teal-700">{formatMoney(c.suggestedPrice)}</p>
                 <p
                   className={`text-xs font-semibold mt-1 ${
                     c.stockAvailable > 0 ? 'text-emerald-600' : 'text-rose-600'

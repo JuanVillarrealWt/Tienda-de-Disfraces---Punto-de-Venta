@@ -6,6 +6,7 @@ import { CostumeDTO, CustomerDTO } from './types';
 
 interface DraftItem {
   costumeId: string;
+  costumeSearch: string;
   costumeName: string;
   category: string;
   piecesCount: string;
@@ -50,6 +51,7 @@ export function NewRentalModal({
   const [items, setItems] = useState<DraftItem[]>([
     {
       costumeId: '',
+      costumeSearch: '',
       costumeName: '',
       category: defaultCategory,
       piecesCount: '1',
@@ -121,6 +123,7 @@ export function NewRentalModal({
       ...prev,
       {
         costumeId: '',
+        costumeSearch: '',
         costumeName: '',
         category: defaultCategory,
         piecesCount: '1',
@@ -202,6 +205,7 @@ export function NewRentalModal({
             unitPrice?: number;
           }) => ({
             costumeId: '',
+            costumeSearch: '',
             costumeName: it.costumeName || '',
             category: it.category || defaultCategory,
             piecesCount: String(it.piecesCount || 1),
@@ -220,6 +224,7 @@ export function NewRentalModal({
         setItems([
           {
             costumeId: '',
+            costumeSearch: '',
             costumeName: d.costumeName,
             category: d.category || defaultCategory,
             piecesCount: String(d.piecesCount || 1),
@@ -319,16 +324,16 @@ export function NewRentalModal({
         </div>
 
         <div className="p-5 space-y-5">
-          {/* Botón mágico IA WhatsApp / Foto */}
-          <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-2xl p-4">
+          {/* Botón IA WhatsApp / Foto */}
+          <div className="bg-stone-100 border border-stone-200 rounded-2xl p-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <Sparkles className="w-5 h-5 text-indigo-600 shrink-0" />
+                <Sparkles className="w-5 h-5 text-teal-700 shrink-0" />
                 <div>
-                  <p className="text-sm font-bold text-indigo-950">
+                  <p className="text-sm font-bold text-slate-900">
                     Leer chat de WhatsApp o Foto
                   </p>
-                  <p className="text-xs text-indigo-700">
+                  <p className="text-xs text-slate-600">
                     Pega un mensaje o sube foto de lo anotado para llenar todo solo
                   </p>
                 </div>
@@ -336,23 +341,23 @@ export function NewRentalModal({
               <button
                 type="button"
                 onClick={() => setShowAI(!showAI)}
-                className="px-3.5 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-xl shadow-xs hover:bg-indigo-700 shrink-0"
+                className="px-3.5 py-2 bg-slate-900 text-white text-xs font-semibold rounded-xl shadow-xs hover:bg-slate-800 shrink-0"
               >
                 {showAI ? 'Ocultar' : 'Usar IA'}
               </button>
             </div>
 
             {showAI && (
-              <div className="mt-4 space-y-3 pt-3 border-t border-indigo-200/70">
+              <div className="mt-4 space-y-3 pt-3 border-t border-stone-200">
                 <textarea
                   rows={3}
                   value={aiText}
                   onChange={(e) => setAiText(e.target.value)}
                   placeholder="Pega aquí el chat de WhatsApp (ej. Hola soy María Pérez, cel 099..., dirección..., quiero el disfraz de Spiderman 4 piezas a $15...)"
-                  className="w-full rounded-xl border border-indigo-200 bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full rounded-xl border border-stone-300 bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-teal-600"
                 />
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="flex items-center gap-2 px-4 py-2.5 bg-white border border-indigo-300 rounded-xl text-sm font-medium text-indigo-700 cursor-pointer hover:bg-indigo-50">
+                  <label className="flex items-center gap-2 px-4 py-2.5 bg-white border border-stone-300 rounded-xl text-sm font-medium text-slate-700 cursor-pointer hover:bg-stone-50">
                     <Camera className="w-4 h-4" />
                     <span>{aiImageBase64 ? 'Foto cargada ✓' : 'Subir foto / captura'}</span>
                     <input
@@ -366,7 +371,7 @@ export function NewRentalModal({
                     type="button"
                     disabled={aiLoading}
                     onClick={handleRunAI}
-                    className="ml-auto px-5 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 disabled:opacity-50"
+                    className="ml-auto px-5 py-2.5 bg-teal-700 text-white text-sm font-semibold rounded-xl hover:bg-teal-800 disabled:opacity-50"
                   >
                     {aiLoading ? 'Leyendo datos...' : 'Extraer datos con IA'}
                   </button>
@@ -395,7 +400,7 @@ export function NewRentalModal({
                 <button
                   type="button"
                   onClick={() => setIsNewCustomer(!isNewCustomer)}
-                  className="flex items-center gap-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-lg"
                 >
                   <UserPlus className="w-4 h-4" />
                   {isNewCustomer ? 'Elegir existente' : 'Cliente nuevo'}
@@ -500,7 +505,7 @@ export function NewRentalModal({
                 <h3 className="font-bold text-slate-800 text-base">
                   2. Disfraces y Piezas ({items.length})
                 </h3>
-                <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">
+                <span className="text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-full">
                   Total:{' '}
                   {items.reduce((acc, it) => acc + Math.max(1, Number(it.piecesCount || 1)), 0)}{' '}
                   piezas
@@ -529,19 +534,37 @@ export function NewRentalModal({
                     </div>
 
                     {costumes.length > 0 && (
-                      <select
-                        value={item.costumeId}
-                        onChange={(e) => handleSelectCostume(idx, e.target.value)}
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm"
-                      >
-                        <option value="">-- Elegir del catálogo (o escribir abajo) --</option>
-                        {costumes.map((c) => (
-                          <option key={c.id} value={c.id} disabled={c.stockAvailable < 1}>
-                            {c.name} ({c.category}) — {c.standardPieces} pzas — Disp:{' '}
-                            {c.stockAvailable}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="space-y-1.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200">
+                        <input
+                          type="text"
+                          value={item.costumeSearch}
+                          onChange={(e) => updateItem(idx, { costumeSearch: e.target.value })}
+                          placeholder="Buscar disfraz guardado por nombre o categoría..."
+                          className="w-full px-3 py-2 bg-white border border-stone-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-teal-600"
+                        />
+                        <select
+                          value={item.costumeId}
+                          onChange={(e) => handleSelectCostume(idx, e.target.value)}
+                          className="w-full px-3 py-2.5 bg-white border border-stone-300 rounded-lg text-sm font-medium outline-none focus:ring-2 focus:ring-teal-600"
+                        >
+                          <option value="">-- Elegir disfraz guardado (o escribir abajo) --</option>
+                          {costumes
+                            .filter((c) => {
+                              const q = item.costumeSearch.toLowerCase();
+                              return (
+                                !q ||
+                                c.name.toLowerCase().includes(q) ||
+                                c.category.toLowerCase().includes(q) ||
+                                c.code.toLowerCase().includes(q)
+                              );
+                            })
+                            .map((c) => (
+                              <option key={c.id} value={c.id} disabled={c.stockAvailable < 1}>
+                                {c.name} ({c.category} · Talla {c.size}) — {c.standardPieces} pzas — ${c.suggestedPrice.toFixed(2)} — Disp: {c.stockAvailable}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
                     )}
 
                     <input
@@ -638,7 +661,7 @@ export function NewRentalModal({
               <button
                 type="button"
                 onClick={addItem}
-                className="w-full py-3 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-100/70 text-indigo-700 font-semibold text-sm flex items-center justify-center gap-2 transition"
+                className="w-full py-3 rounded-xl border-2 border-dashed border-stone-300 bg-white hover:bg-stone-100 text-slate-800 font-semibold text-sm flex items-center justify-center gap-2 transition"
               >
                 <Plus className="w-4 h-4" />
                 Agregar otro disfraz
@@ -697,8 +720,8 @@ export function NewRentalModal({
                       onClick={() => setPaymentMethod('CASH')}
                       className={`py-3 rounded-xl text-sm font-semibold border ${
                         paymentMethod === 'CASH'
-                          ? 'bg-indigo-600 text-white border-indigo-600'
-                          : 'bg-white text-slate-700 border-slate-300'
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white text-slate-700 border-stone-300'
                       }`}
                     >
                       Efectivo
@@ -708,8 +731,8 @@ export function NewRentalModal({
                       onClick={() => setPaymentMethod('TRANSFER')}
                       className={`py-3 rounded-xl text-sm font-semibold border ${
                         paymentMethod === 'TRANSFER'
-                          ? 'bg-indigo-600 text-white border-indigo-600'
-                          : 'bg-white text-slate-700 border-slate-300'
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white text-slate-700 border-stone-300'
                       }`}
                     >
                       Transferencia
@@ -813,20 +836,20 @@ export function NewRentalModal({
             <div className="flex items-center justify-between pt-2">
               <div>
                 <p className="text-xs text-slate-500">Total a cobrar alquiler</p>
-                <p className="text-2xl font-bold text-indigo-700">${netTotal.toFixed(2)}</p>
+                <p className="text-2xl font-bold text-teal-700">${netTotal.toFixed(2)}</p>
               </div>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm"
+                  className="px-4 py-3 rounded-xl border border-stone-300 text-slate-700 font-semibold text-sm"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md disabled:opacity-60"
+                  className="px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-md disabled:opacity-60"
                 >
                   {saving ? 'Guardando...' : 'Guardar Alquiler'}
                 </button>

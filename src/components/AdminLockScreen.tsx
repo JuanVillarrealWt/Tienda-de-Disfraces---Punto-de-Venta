@@ -32,9 +32,9 @@ export function AdminLockScreen({ onAuthenticated }: { onAuthenticated: () => vo
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 p-4">
-      <div className="w-full max-w-sm bg-white rounded-3xl shadow-xl border border-indigo-100 p-7 text-center">
-        <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
+    <div className="min-h-screen flex items-center justify-center bg-stone-100 p-4">
+      <div className="w-full max-w-sm bg-white rounded-3xl shadow-lg border border-stone-200 p-7 text-center">
+        <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-teal-700 text-white flex items-center justify-center shadow-sm">
           <Sparkles className="w-8 h-8" />
         </div>
         <h1 className="text-2xl font-bold text-slate-900">Disfraces Emily</h1>
@@ -54,8 +54,8 @@ export function AdminLockScreen({ onAuthenticated }: { onAuthenticated: () => vo
                 inputMode="numeric"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
-                placeholder="Ingresa tu PIN (ej. 1234)"
-                className="w-full pl-11 pr-4 py-3 text-lg tracking-widest rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                placeholder="Ingresa tu PIN"
+                className="w-full pl-11 pr-4 py-3 text-lg tracking-widest rounded-xl border border-stone-300 focus:ring-2 focus:ring-teal-600 focus:border-teal-600 outline-none"
                 autoFocus
                 required
               />
@@ -71,7 +71,7 @@ export function AdminLockScreen({ onAuthenticated }: { onAuthenticated: () => vo
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md transition disabled:opacity-60 text-base"
+            className="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold rounded-xl shadow-sm transition disabled:opacity-60 text-base"
           >
             {loading ? 'Ingresando...' : 'Entrar al Sistema'}
           </button>

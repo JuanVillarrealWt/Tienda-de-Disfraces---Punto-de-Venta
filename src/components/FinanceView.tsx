@@ -148,9 +148,9 @@ export function FinanceView({
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
+        <div className="bg-white rounded-2xl p-4 border border-stone-200 shadow-2xs">
           <p className="text-xs text-slate-500 font-semibold">Saldo en Efectivo</p>
-          <p className="text-2xl font-bold text-indigo-700 mt-1">
+          <p className="text-2xl font-bold text-teal-700 mt-1">
             {formatMoney(summary.cashNetBalance)}
           </p>
           <p className="text-[11px] text-slate-500 mt-0.5">
@@ -180,7 +180,7 @@ export function FinanceView({
         </button>
         <button
           onClick={() => setShowCloseForm(!showCloseForm)}
-          className="px-4 py-2.5 bg-indigo-600 text-white font-semibold rounded-xl text-xs flex items-center gap-1.5"
+          className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-xs flex items-center gap-1.5"
         >
           <Calculator className="w-4 h-4" />
           Hacer Cierre de Caja
@@ -240,7 +240,7 @@ export function FinanceView({
       {showCloseForm && (
         <form
           onSubmit={handleCashClose}
-          className="bg-white rounded-2xl border border-indigo-200 p-4 space-y-3"
+          className="bg-white rounded-2xl border border-stone-300 p-4 space-y-3"
         >
           <h3 className="font-bold text-slate-900 text-sm">
             Arqueo / Cierre de Caja de Hoy
@@ -286,7 +286,7 @@ export function FinanceView({
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2.5 bg-indigo-600 text-white font-semibold rounded-xl text-sm"
+              className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm"
             >
               Confirmar Cierre de Caja
             </button>

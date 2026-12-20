@@ -67,10 +67,10 @@ export function ReturnRentalModal({
           </button>
         </div>
 
-        <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-3.5 text-sm space-y-1.5">
-          <p className="font-bold text-indigo-950">{rental.costumeName}</p>
+        <div className="bg-stone-100 border border-stone-200 rounded-2xl p-3.5 text-sm space-y-1.5">
+          <p className="font-bold text-slate-900">{rental.costumeName}</p>
           {rental.items && rental.items.length > 1 && (
-            <ul className="space-y-1 text-xs text-indigo-900 list-disc list-inside">
+            <ul className="space-y-1 text-xs text-slate-700 list-disc list-inside">
               {rental.items.map((it) => (
                 <li key={it.id}>
                   <strong>{it.costumeName}</strong> — {it.piecesCount}{' '}
@@ -80,7 +80,7 @@ export function ReturnRentalModal({
               ))}
             </ul>
           )}
-          <p className="text-indigo-800">
+          <p className="text-slate-700">
             Total a entregar: <strong>{rental.piecesCount} piezas</strong>
             {(!rental.items || rental.items.length <= 1) && rental.piecesDetail
               ? ` (${rental.piecesDetail})`
