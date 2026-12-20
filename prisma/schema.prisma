@@ -40,6 +40,7 @@ model Costume {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   rentals           Rental[]
+  rentalItems       RentalItem[]
 
   @@index([category])
   @@index([name])
@@ -73,12 +74,30 @@ model Rental {
   notes                String?
   createdAt            DateTime            @default(now())
   updatedAt            DateTime            @updatedAt
+  items                RentalItem[]
   movements            FinancialMovement[]
 
   @@index([status])
   @@index([customerId])
   @@index([category])
   @@index([expectedReturnDate])
+}
+
+model RentalItem {
+  id           String   @id @default(cuid())
+  rentalId     String
+  rental       Rental   @relation(fields: [rentalId], references: [id], onDelete: Cascade)
+  costumeId    String?
+  costume      Costume? @relation(fields: [costumeId], references: [id])
+  costumeName  String
+  category     String   @default("General")
+  piecesCount  Int      @default(1)
+  piecesDetail String?
+  unitPrice    Float    @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([rentalId])
+  @@index([costumeId])
 }
 
 model FinancialMovement {

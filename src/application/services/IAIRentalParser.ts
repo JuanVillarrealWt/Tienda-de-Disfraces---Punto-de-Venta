@@ -1,10 +1,19 @@
 import { GuaranteeType, PaymentMethod } from '@/domain/entities/types';
 
+export interface ParsedRentalItemDraft {
+  costumeName?: string;
+  category?: string;
+  piecesCount?: number;
+  piecesDetail?: string;
+  unitPrice?: number;
+}
+
 export interface ParsedRentalDraft {
   customerName?: string;
   phone?: string;
   documentId?: string;
   address?: string;
+  items?: ParsedRentalItemDraft[];
   costumeName?: string;
   category?: string;
   piecesCount?: number;

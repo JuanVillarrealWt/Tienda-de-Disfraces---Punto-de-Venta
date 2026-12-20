@@ -61,9 +61,10 @@ function createInMemoryDeps() {
     findById: async (id) => rentals.find((r) => r.id === id) || null,
     countAll: async () => rentals.length,
     create: async (input) => {
+      const id = `rent-${rentals.length + 1}`;
       const r: Rental = {
         ...input,
-        id: `rent-${rentals.length + 1}`,
+        id,
         costumeId: input.costumeId ?? null,
         piecesDetail: input.piecesDetail ?? null,
         guaranteeDescription: input.guaranteeDescription ?? null,
@@ -73,6 +74,17 @@ function createInMemoryDeps() {
         status: 'ACTIVE',
         createdAt: new Date(),
         updatedAt: new Date(),
+        items: input.items?.map((item, idx) => ({
+          id: `${id}-item-${idx + 1}`,
+          rentalId: id,
+          costumeId: item.costumeId ?? null,
+          costumeName: item.costumeName,
+          category: item.category,
+          piecesCount: item.piecesCount,
+          piecesDetail: item.piecesDetail ?? null,
+          unitPrice: item.unitPrice,
+          createdAt: new Date(),
+        })),
       };
       rentals.push(r);
       return r;
@@ -227,5 +239,42 @@ describe('Disfraces Emily POS - Domain & Use Cases', () => {
     expect(summary.totalNetStoreIncome).toBe(15);
     expect(summary.totalGuaranteesHeldNow).toBe(0);
     expect(summary.cashNetBalance).toBe(15);
+  });
+
+  it('permite alquilar varios disfraces en un solo registro y suma piezas y precio', async () => {
+    const { rentalUseCases, financeUseCases } = createInMemoryDeps();
+
+    const rental = await rentalUseCases.createRental({
+      quickCustomer: {
+        fullName: 'Lucía Gómez',
+        phone: '0990001122',
+        address: 'Sector Ficoa',
+      },
+      items: [
+        {
+          costumeName: 'Batman',
+          category: 'Superhéroes',
+          piecesCount: 4,
+          unitPrice: 15,
+        },
+        {
+          costumeName: 'Mujer Maravilla',
+          category: 'Superhéroes',
+          piecesCount: 3,
+          unitPrice: 18,
+        },
+      ],
+      expectedReturnDate: new Date(Date.now() + 86400000),
+      rentalPrice: 0, // debe sumar automáticamente 15 + 18 = 33
+      paymentMethod: 'TRANSFER',
+      hasGuarantee: false,
+    });
+
+    expect(rental.piecesCount).toBe(7);
+    expect(rental.totalCharged).toBe(33);
+    expect(rental.costumeName).toBe('Batman + Mujer Maravilla');
+
+    const summary = await financeUseCases.getSummary();
+    expect(summary.totalNetStoreIncome).toBe(33);
   });
 });

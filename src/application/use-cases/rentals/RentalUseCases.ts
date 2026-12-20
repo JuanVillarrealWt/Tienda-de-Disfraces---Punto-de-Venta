@@ -22,6 +22,15 @@ import {
   RentalFilters,
 } from '@/domain/repositories/IRentalRepository';
 
+export interface CreateRentalItemRequest {
+  costumeId?: string | null;
+  costumeName: string;
+  category?: string;
+  piecesCount: number;
+  piecesDetail?: string | null;
+  unitPrice?: number;
+}
+
 export interface CreateRentalRequest {
   customerId?: string;
   quickCustomer?: {
@@ -31,10 +40,11 @@ export interface CreateRentalRequest {
     documentId?: string | null;
     addressReference?: string | null;
   };
+  items?: CreateRentalItemRequest[];
   costumeId?: string | null;
-  costumeName: string;
+  costumeName?: string;
   category?: string;
-  piecesCount: number;
+  piecesCount?: number;
   piecesDetail?: string | null;
   expectedReturnDate: Date;
   rentalPrice: number;
@@ -75,16 +85,65 @@ export class RentalUseCases {
   }
 
   async createRental(req: CreateRentalRequest): Promise<Rental> {
-    const costumeName = req.costumeName?.trim();
-    if (!costumeName) {
-      throw new ValidationError('Debes indicar el disfraz que lleva el cliente.');
+    const normalizedItems =
+      req.items && req.items.length > 0
+        ? req.items
+            .map((item) => ({
+              costumeId: item.costumeId ?? null,
+              costumeName: item.costumeName?.trim() || '',
+              category: item.category?.trim() || 'General',
+              piecesCount: Math.max(1, Number(item.piecesCount || 1)),
+              piecesDetail: item.piecesDetail?.trim() || null,
+              unitPrice: Math.max(0, Number(item.unitPrice || 0)),
+            }))
+        : [
+            {
+              costumeId: req.costumeId ?? null,
+              costumeName: req.costumeName?.trim() || '',
+              category: req.category?.trim() || 'General',
+              piecesCount: Number(req.piecesCount || 0),
+              piecesDetail: req.piecesDetail?.trim() || null,
+              unitPrice: Math.max(0, Number(req.rentalPrice || 0)),
+            },
+          ];
+
+    if (normalizedItems.some((item) => !item.costumeName)) {
+      throw new ValidationError('Debes indicar el nombre de cada disfraz que lleva el cliente.');
     }
-    if (!req.piecesCount || req.piecesCount < 1) {
-      throw new ValidationError('El número de piezas debe ser al menos 1.');
+    if (normalizedItems.some((item) => !item.piecesCount || item.piecesCount < 1)) {
+      throw new ValidationError('El número de piezas de cada disfraz debe ser al menos 1.');
     }
-    if (req.rentalPrice < 0) {
+
+    const totalPieces = normalizedItems.reduce((sum, item) => sum + item.piecesCount, 0);
+    const itemsSumPrice = normalizedItems.reduce((sum, item) => sum + item.unitPrice, 0);
+    const effectiveRentalPrice =
+      req.items && req.items.length > 0 && req.rentalPrice <= 0
+        ? itemsSumPrice
+        : req.rentalPrice;
+
+    if (effectiveRentalPrice < 0) {
       throw new ValidationError('El valor del alquiler no puede ser negativo.');
     }
+
+    const costumeNameSummary =
+      normalizedItems.length === 1
+        ? normalizedItems[0].costumeName
+        : `${normalizedItems.map((i) => i.costumeName).join(' + ')}`;
+    const primaryCategory =
+      normalizedItems.length === 1
+        ? normalizedItems[0].category
+        : Array.from(new Set(normalizedItems.map((i) => i.category))).join(', ');
+    const combinedPiecesDetail =
+      normalizedItems.length === 1
+        ? normalizedItems[0].piecesDetail
+        : normalizedItems
+            .map(
+              (i) =>
+                `${i.costumeName} (${i.piecesCount} pza${i.piecesCount === 1 ? '' : 's'}${
+                  i.piecesDetail ? `: ${i.piecesDetail}` : ''
+                })`
+            )
+            .join(' | ');
 
     let customerId = req.customerId;
     if (!customerId && req.quickCustomer) {
@@ -121,16 +180,28 @@ export class RentalUseCases {
       throw new NotFoundError('El cliente seleccionado no existe.');
     }
 
-    if (req.costumeId) {
-      const costume = await this.costumeRepo.findById(req.costumeId);
-      if (!costume) throw new NotFoundError('El disfraz seleccionado no existe.');
-      if (costume.stockAvailable < 1) {
-        throw new BusinessRuleError(`No hay stock disponible de "${costume.name}".`);
+    // Validar stock de cada disfraz del catálogo (agrupando repetidos)
+    const stockNeededByCostume = new Map<string, number>();
+    for (const item of normalizedItems) {
+      if (item.costumeId) {
+        stockNeededByCostume.set(
+          item.costumeId,
+          (stockNeededByCostume.get(item.costumeId) || 0) + 1
+        );
+      }
+    }
+    for (const [cid, qty] of stockNeededByCostume.entries()) {
+      const costume = await this.costumeRepo.findById(cid);
+      if (!costume) throw new NotFoundError('Uno de los disfraces seleccionados no existe.');
+      if (costume.stockAvailable < qty) {
+        throw new BusinessRuleError(
+          `No hay suficiente stock de "${costume.name}" (disponibles: ${costume.stockAvailable}).`
+        );
       }
     }
 
     const discount = req.discount ?? 0;
-    const totalCharged = calculateNetRentalTotal(req.rentalPrice, discount);
+    const totalCharged = calculateNetRentalTotal(effectiveRentalPrice, discount);
 
     const hasGuarantee = Boolean(req.hasGuarantee);
     const guaranteeType: GuaranteeType = hasGuarantee
@@ -165,14 +236,15 @@ export class RentalUseCases {
     const rental = await this.rentalRepo.create({
       contractCode,
       customerId,
-      costumeId: req.costumeId ?? null,
-      costumeName,
-      category: req.category?.trim() || 'General',
-      piecesCount: req.piecesCount,
-      piecesDetail: req.piecesDetail?.trim() || null,
+      costumeId: normalizedItems.length === 1 ? normalizedItems[0].costumeId : null,
+      costumeName: costumeNameSummary,
+      category: primaryCategory,
+      piecesCount: totalPieces,
+      piecesDetail: combinedPiecesDetail,
+      items: normalizedItems,
       rentalDate: new Date(),
       expectedReturnDate: new Date(req.expectedReturnDate),
-      rentalPrice: req.rentalPrice,
+      rentalPrice: effectiveRentalPrice,
       discount,
       totalCharged,
       paymentMethod: req.paymentMethod,
@@ -184,8 +256,8 @@ export class RentalUseCases {
       notes: req.notes?.trim() || null,
     });
 
-    if (req.costumeId) {
-      await this.costumeRepo.adjustAvailableStock(req.costumeId, -1);
+    for (const [cid, qty] of stockNeededByCostume.entries()) {
+      await this.costumeRepo.adjustAvailableStock(cid, -qty);
     }
 
     if (totalCharged > 0) {
@@ -194,7 +266,7 @@ export class RentalUseCases {
         amount: totalCharged,
         paymentMethod: req.paymentMethod,
         rentalId: rental.id,
-        concept: `Alquiler ${contractCode} - ${costumeName} (${customer.fullName})`,
+        concept: `Alquiler ${contractCode} - ${costumeNameSummary} (${customer.fullName})`,
       });
     }
 
@@ -212,7 +284,7 @@ export class RentalUseCases {
       entityType: 'Rental',
       entityId: rental.id,
       action: 'CREATE',
-      summary: `Alquiler ${contractCode}: ${costumeName} (${req.piecesCount} piezas) para ${customer.fullName} — $${totalCharged.toFixed(2)}`,
+      summary: `Alquiler ${contractCode}: ${costumeNameSummary} (${totalPieces} piezas) para ${customer.fullName} — $${totalCharged.toFixed(2)}`,
     });
 
     return rental;
@@ -246,8 +318,18 @@ export class RentalUseCases {
       notes: req.notes?.trim() || rental.notes,
     });
 
-    if (rental.costumeId) {
-      await this.costumeRepo.adjustAvailableStock(rental.costumeId, 1);
+    const stockToRestore = new Map<string, number>();
+    if (rental.items && rental.items.length > 0) {
+      for (const item of rental.items) {
+        if (item.costumeId) {
+          stockToRestore.set(item.costumeId, (stockToRestore.get(item.costumeId) || 0) + 1);
+        }
+      }
+    } else if (rental.costumeId) {
+      stockToRestore.set(rental.costumeId, 1);
+    }
+    for (const [cid, qty] of stockToRestore.entries()) {
+      await this.costumeRepo.adjustAvailableStock(cid, qty);
     }
 
     if (lateFee > 0) {
@@ -317,8 +399,18 @@ export class RentalUseCases {
       `[ANULADO: ${cleanReason}] ${rental.notes || ''}`.trim()
     );
 
-    if (rental.costumeId) {
-      await this.costumeRepo.adjustAvailableStock(rental.costumeId, 1);
+    const stockToRestore = new Map<string, number>();
+    if (rental.items && rental.items.length > 0) {
+      for (const item of rental.items) {
+        if (item.costumeId) {
+          stockToRestore.set(item.costumeId, (stockToRestore.get(item.costumeId) || 0) + 1);
+        }
+      }
+    } else if (rental.costumeId) {
+      stockToRestore.set(rental.costumeId, 1);
+    }
+    for (const [cid, qty] of stockToRestore.entries()) {
+      await this.costumeRepo.adjustAvailableStock(cid, qty);
     }
 
     await this.financeRepo.reverseMovementsByRental(rental.id, cleanReason);

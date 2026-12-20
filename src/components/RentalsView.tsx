@@ -198,6 +198,20 @@ export function RentalsView({
                       </span>
                     </h3>
 
+                    {r.items && r.items.length > 1 && (
+                      <div className="flex flex-wrap gap-1.5 mt-1">
+                        {r.items.map((it) => (
+                          <span
+                            key={it.id}
+                            className="text-[11px] bg-indigo-50 text-indigo-800 border border-indigo-100 px-2 py-0.5 rounded-lg font-medium"
+                          >
+                            {it.costumeName} · {it.piecesCount} pza{it.piecesCount === 1 ? '' : 's'}
+                            {it.unitPrice > 0 ? ` (${formatMoney(it.unitPrice)})` : ''}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
                     <p className="text-sm text-slate-700 font-medium mt-0.5">
                       {r.customer?.fullName}{' '}
                       {r.customer?.phone && (

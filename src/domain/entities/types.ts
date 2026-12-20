@@ -35,6 +35,18 @@ export type PaymentMethod = 'CASH' | 'TRANSFER' | 'CARD' | 'OTHER';
 export type GuaranteeType = 'NONE' | 'CASH' | 'TRANSFER' | 'DOCUMENT' | 'OBJECT';
 export type GuaranteeStatus = 'NOT_APPLICABLE' | 'HELD' | 'RETURNED' | 'FORFEITED';
 
+export interface RentalItem {
+  id: string;
+  rentalId: string;
+  costumeId: string | null;
+  costumeName: string;
+  category: string;
+  piecesCount: number;
+  piecesDetail: string | null;
+  unitPrice: number;
+  createdAt: Date;
+}
+
 export interface Rental {
   id: string;
   contractCode: string;
@@ -45,6 +57,7 @@ export interface Rental {
   category: string;
   piecesCount: number;
   piecesDetail: string | null;
+  items?: RentalItem[];
   rentalDate: Date;
   expectedReturnDate: Date;
   actualReturnDate: Date | null;

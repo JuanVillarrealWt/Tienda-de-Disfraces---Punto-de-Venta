@@ -15,6 +15,15 @@ export interface RentalFilters {
   toDate?: Date;
 }
 
+export interface CreateRentalItemRecordInput {
+  costumeId?: string | null;
+  costumeName: string;
+  category: string;
+  piecesCount: number;
+  piecesDetail?: string | null;
+  unitPrice: number;
+}
+
 export interface CreateRentalRecordInput {
   contractCode: string;
   customerId: string;
@@ -23,6 +32,7 @@ export interface CreateRentalRecordInput {
   category: string;
   piecesCount: number;
   piecesDetail?: string | null;
+  items?: CreateRentalItemRecordInput[];
   rentalDate: Date;
   expectedReturnDate: Date;
   rentalPrice: number;

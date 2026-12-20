@@ -24,6 +24,16 @@ export type CostumeDTO = {
   stockAvailable: number;
 };
 
+export type RentalItemDTO = {
+  id: string;
+  costumeId: string | null;
+  costumeName: string;
+  category: string;
+  piecesCount: number;
+  piecesDetail: string | null;
+  unitPrice: number;
+};
+
 export type RentalDTO = {
   id: string;
   contractCode: string;
@@ -34,6 +44,7 @@ export type RentalDTO = {
   category: string;
   piecesCount: number;
   piecesDetail: string | null;
+  items?: RentalItemDTO[];
   rentalDate: string;
   expectedReturnDate: string;
   actualReturnDate: string | null;

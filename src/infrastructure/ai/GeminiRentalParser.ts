@@ -13,6 +13,15 @@ Devuelve ÚNICAMENTE un JSON válido (sin markdown ni explicaciones extra) con e
   "phone": string | null,
   "documentId": string | null,
   "address": string | null,
+  "items": [
+    {
+      "costumeName": string,
+      "category": string | null,
+      "piecesCount": number | null,
+      "piecesDetail": string | null,
+      "unitPrice": number | null
+    }
+  ],
   "costumeName": string | null,
   "category": string | null,
   "piecesCount": number | null,

@@ -1,8 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { Camera, Sparkles, UserPlus, X } from 'lucide-react';
+import { Camera, Plus, Sparkles, Trash2, UserPlus, X } from 'lucide-react';
 import { CostumeDTO, CustomerDTO } from './types';
+
+interface DraftItem {
+  costumeId: string;
+  costumeName: string;
+  category: string;
+  piecesCount: string;
+  piecesDetail: string;
+  unitPrice: string;
+}
 
 interface NewRentalModalProps {
   customers: CustomerDTO[];
@@ -37,11 +46,17 @@ export function NewRentalModal({
     addressReference: '',
   });
 
-  const [costumeId, setCostumeId] = useState('');
-  const [costumeName, setCostumeName] = useState('');
-  const [category, setCategory] = useState(categories[0] || 'General');
-  const [piecesCount, setPiecesCount] = useState('1');
-  const [piecesDetail, setPiecesDetail] = useState('');
+  const defaultCategory = categories[0] || 'General';
+  const [items, setItems] = useState<DraftItem[]>([
+    {
+      costumeId: '',
+      costumeName: '',
+      category: defaultCategory,
+      piecesCount: '1',
+      piecesDetail: '',
+      unitPrice: '',
+    },
+  ]);
 
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -74,18 +89,54 @@ export function NewRentalModal({
     );
   });
 
-  function handleSelectCostume(id: string) {
-    setCostumeId(id);
-    const found = costumes.find((c) => c.id === id);
-    if (found) {
-      setCostumeName(found.name);
-      setCategory(found.category);
-      setPiecesCount(String(found.standardPieces));
-      setPiecesDetail(found.piecesDescription || '');
-      if (found.suggestedPrice > 0) {
-        setRentalPrice(String(found.suggestedPrice));
+  function updateItem(index: number, patch: Partial<DraftItem>) {
+    setItems((prev) => {
+      const next = prev.map((it, idx) => (idx === index ? { ...it, ...patch } : it));
+      if (patch.unitPrice !== undefined) {
+        const sum = next.reduce((acc, it) => acc + Number(it.unitPrice || 0), 0);
+        setRentalPrice(sum > 0 ? String(Math.round(sum * 100) / 100) : '');
       }
+      return next;
+    });
+  }
+
+  function handleSelectCostume(index: number, id: string) {
+    const found = costumes.find((c) => c.id === id);
+    if (!found) {
+      updateItem(index, { costumeId: '' });
+      return;
     }
+    updateItem(index, {
+      costumeId: id,
+      costumeName: found.name,
+      category: found.category,
+      piecesCount: String(found.standardPieces),
+      piecesDetail: found.piecesDescription || '',
+      unitPrice: found.suggestedPrice > 0 ? String(found.suggestedPrice) : '',
+    });
+  }
+
+  function addItem() {
+    setItems((prev) => [
+      ...prev,
+      {
+        costumeId: '',
+        costumeName: '',
+        category: defaultCategory,
+        piecesCount: '1',
+        piecesDetail: '',
+        unitPrice: '',
+      },
+    ]);
+  }
+
+  function removeItem(index: number) {
+    setItems((prev) => {
+      const next = prev.filter((_, idx) => idx !== index);
+      const sum = next.reduce((acc, it) => acc + Number(it.unitPrice || 0), 0);
+      if (sum > 0) setRentalPrice(String(Math.round(sum * 100) / 100));
+      return next;
+    });
   }
 
   function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -141,14 +192,45 @@ export function NewRentalModal({
           }));
         }
       }
-      if (d.costumeName) {
-        setCostumeId('');
-        setCostumeName(d.costumeName);
+      if (Array.isArray(d.items) && d.items.length > 0) {
+        const parsedItems: DraftItem[] = d.items.map(
+          (it: {
+            costumeName?: string;
+            category?: string;
+            piecesCount?: number;
+            piecesDetail?: string;
+            unitPrice?: number;
+          }) => ({
+            costumeId: '',
+            costumeName: it.costumeName || '',
+            category: it.category || defaultCategory,
+            piecesCount: String(it.piecesCount || 1),
+            piecesDetail: it.piecesDetail || '',
+            unitPrice: it.unitPrice != null ? String(it.unitPrice) : '',
+          })
+        );
+        setItems(parsedItems);
+        const sum = parsedItems.reduce((acc, it) => acc + Number(it.unitPrice || 0), 0);
+        if (sum > 0) {
+          setRentalPrice(String(Math.round(sum * 100) / 100));
+        } else if (d.rentalPrice != null) {
+          setRentalPrice(String(d.rentalPrice));
+        }
+      } else if (d.costumeName) {
+        setItems([
+          {
+            costumeId: '',
+            costumeName: d.costumeName,
+            category: d.category || defaultCategory,
+            piecesCount: String(d.piecesCount || 1),
+            piecesDetail: d.piecesDetail || '',
+            unitPrice: d.rentalPrice != null ? String(d.rentalPrice) : '',
+          },
+        ]);
+        if (d.rentalPrice != null) setRentalPrice(String(d.rentalPrice));
+      } else if (d.rentalPrice != null) {
+        setRentalPrice(String(d.rentalPrice));
       }
-      if (d.category) setCategory(d.category);
-      if (d.piecesCount) setPiecesCount(String(d.piecesCount));
-      if (d.piecesDetail) setPiecesDetail(d.piecesDetail);
-      if (d.rentalPrice != null) setRentalPrice(String(d.rentalPrice));
       if (d.paymentMethod) setPaymentMethod(d.paymentMethod);
       if (d.expectedReturnDate) setExpectedReturnDate(d.expectedReturnDate);
       if (d.hasGuarantee) {
@@ -180,11 +262,14 @@ export function NewRentalModal({
       const payload = {
         customerId: isNewCustomer ? undefined : customerId,
         quickCustomer: isNewCustomer ? newCustomer : undefined,
-        costumeId: costumeId || null,
-        costumeName,
-        category,
-        piecesCount: Number(piecesCount || 1),
-        piecesDetail,
+        items: items.map((it) => ({
+          costumeId: it.costumeId || null,
+          costumeName: it.costumeName,
+          category: it.category,
+          piecesCount: Number(it.piecesCount || 1),
+          piecesDetail: it.piecesDetail,
+          unitPrice: Number(it.unitPrice || 0),
+        })),
         expectedReturnDate,
         rentalPrice: Number(rentalPrice || 0),
         discount: Number(discount || 0),
@@ -409,78 +494,167 @@ export function NewRentalModal({
               )}
             </section>
 
-            {/* 2. Disfraz y Piezas */}
+            {/* 2. Disfraces y Piezas */}
             <section className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-              <h3 className="font-bold text-slate-800 text-base">2. Disfraz y Piezas</h3>
-              {costumes.length > 0 && (
-                <select
-                  value={costumeId}
-                  onChange={(e) => handleSelectCostume(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
-                >
-                  <option value="">-- Elegir del catálogo (o escribir abajo) --</option>
-                  {costumes.map((c) => (
-                    <option key={c.id} value={c.id} disabled={c.stockAvailable < 1}>
-                      {c.name} ({c.category}) — {c.standardPieces} pzas — Disp: {c.stockAvailable}
-                    </option>
-                  ))}
-                </select>
-              )}
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-bold text-slate-800 text-base">
+                  2. Disfraces y Piezas ({items.length})
+                </h3>
+                <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">
+                  Total:{' '}
+                  {items.reduce((acc, it) => acc + Math.max(1, Number(it.piecesCount || 1)), 0)}{' '}
+                  piezas
+                </span>
+              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  placeholder="¿Qué disfraz lleva? *"
-                  value={costumeName}
-                  onChange={(e) => setCostumeName(e.target.value)}
-                  className="w-full px-3.5 py-3 bg-white border border-slate-300 rounded-xl text-sm sm:col-span-2"
-                  required
-                />
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    Número de piezas *
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPiecesCount(String(Math.max(1, Number(piecesCount || 1) - 1)))
-                      }
-                      className="w-11 h-11 rounded-xl bg-white border border-slate-300 font-bold text-lg text-slate-700"
-                    >
-                      −
-                    </button>
+              <div className="space-y-3">
+                {items.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">
+                        Disfraz #{idx + 1}
+                      </span>
+                      {items.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeItem(idx)}
+                          className="text-rose-600 hover:text-rose-700 text-xs font-semibold flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Quitar
+                        </button>
+                      )}
+                    </div>
+
+                    {costumes.length > 0 && (
+                      <select
+                        value={item.costumeId}
+                        onChange={(e) => handleSelectCostume(idx, e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm"
+                      >
+                        <option value="">-- Elegir del catálogo (o escribir abajo) --</option>
+                        {costumes.map((c) => (
+                          <option key={c.id} value={c.id} disabled={c.stockAvailable < 1}>
+                            {c.name} ({c.category}) — {c.standardPieces} pzas — Disp:{' '}
+                            {c.stockAvailable}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
                     <input
-                      type="number"
-                      min={1}
-                      value={piecesCount}
-                      onChange={(e) => setPiecesCount(e.target.value)}
-                      className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-center font-bold"
+                      type="text"
+                      placeholder="¿Qué disfraz lleva? *"
+                      value={item.costumeName}
+                      onChange={(e) => updateItem(idx, { costumeName: e.target.value })}
+                      className="w-full px-3.5 py-3 bg-white border border-slate-300 rounded-xl text-sm"
                       required
                     />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPiecesCount(String(Number(piecesCount || 1) + 1))
-                      }
-                      className="w-11 h-11 rounded-xl bg-white border border-slate-300 font-bold text-lg text-slate-700"
-                    >
-                      +
-                    </button>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">
+                          Piezas *
+                        </label>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateItem(idx, {
+                                piecesCount: String(
+                                  Math.max(1, Number(item.piecesCount || 1) - 1)
+                                ),
+                              })
+                            }
+                            className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-300 font-bold text-lg text-slate-700 shrink-0"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            min={1}
+                            value={item.piecesCount}
+                            onChange={(e) => updateItem(idx, { piecesCount: e.target.value })}
+                            className="w-full px-2 py-2 bg-white border border-slate-300 rounded-xl text-sm text-center font-bold"
+                            required
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateItem(idx, {
+                                piecesCount: String(Number(item.piecesCount || 1) + 1),
+                              })
+                            }
+                            className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-300 font-bold text-lg text-slate-700 shrink-0"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">
+                          Precio ($) {items.length > 1 ? '' : '(opcional aquí)'}
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min={0}
+                          placeholder="0.00"
+                          value={item.unitPrice}
+                          onChange={(e) => updateItem(idx, { unitPrice: e.target.value })}
+                          className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold"
+                        />
+                      </div>
+                    </div>
+
+                    {showExtraCostume && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                        <select
+                          value={item.category}
+                          onChange={(e) => updateItem(idx, { category: e.target.value })}
+                          className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
+                        >
+                          {categories.map((cat) => (
+                            <option key={cat} value={cat}>
+                              Categoría: {cat}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          placeholder="Detalle (ej. vestido, corona)"
+                          value={item.piecesDetail}
+                          onChange={(e) => updateItem(idx, { piecesDetail: e.target.value })}
+                          className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
+                        />
+                      </div>
+                    )}
                   </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    Fecha de devolución *
-                  </label>
-                  <input
-                    type="date"
-                    value={expectedReturnDate}
-                    onChange={(e) => setExpectedReturnDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
-                    required
-                  />
-                </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={addItem}
+                className="w-full py-3 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-100/70 text-indigo-700 font-semibold text-sm flex items-center justify-center gap-2 transition"
+              >
+                <Plus className="w-4 h-4" />
+                Agregar otro disfraz
+              </button>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Fecha de devolución *
+                </label>
+                <input
+                  type="date"
+                  value={expectedReturnDate}
+                  onChange={(e) => setExpectedReturnDate(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
+                  required
+                />
               </div>
 
               <button
@@ -492,29 +666,6 @@ export function NewRentalModal({
                   ? '− Ocultar categoría y detalle de piezas'
                   : '+ Elegir categoría o anotar qué piezas lleva (opcional)'}
               </button>
-
-              {showExtraCostume && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
-                  >
-                    {categories.map((cat) => (
-                      <option key={cat} value={cat}>
-                        Categoría: {cat}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    placeholder="Detalle (ej. vestido, corona, varita)"
-                    value={piecesDetail}
-                    onChange={(e) => setPiecesDetail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
-                  />
-                </div>
-              )}
             </section>
 
             {/* 3. Cobro y Garantía Opcional */}

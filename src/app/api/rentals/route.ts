@@ -32,10 +32,22 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
+    const items = Array.isArray(body.items)
+      ? body.items.map((item: Record<string, unknown>) => ({
+          costumeId: (item.costumeId as string) || null,
+          costumeName: String(item.costumeName || ''),
+          category: (item.category as string) || 'General',
+          piecesCount: Number(item.piecesCount || 1),
+          piecesDetail: (item.piecesDetail as string) || null,
+          unitPrice: Number(item.unitPrice || 0),
+        }))
+      : undefined;
+
     const rental = await container.rentalUseCases.createRental({
       ...body,
-      piecesCount: Number(body.piecesCount),
-      rentalPrice: Number(body.rentalPrice),
+      items,
+      piecesCount: Number(body.piecesCount || 0),
+      rentalPrice: Number(body.rentalPrice || 0),
       discount: Number(body.discount || 0),
       guaranteeAmount: Number(body.guaranteeAmount || 0),
       expectedReturnDate: new Date(body.expectedReturnDate),

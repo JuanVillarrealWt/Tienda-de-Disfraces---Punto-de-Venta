@@ -41,6 +41,17 @@ function mapRental(row: {
   notes: string | null;
   createdAt: Date;
   updatedAt: Date;
+  items?: Array<{
+    id: string;
+    rentalId: string;
+    costumeId: string | null;
+    costumeName: string;
+    category: string;
+    piecesCount: number;
+    piecesDetail: string | null;
+    unitPrice: number;
+    createdAt: Date;
+  }>;
   customer?: {
     id: string;
     fullName: string;
@@ -61,6 +72,7 @@ function mapRental(row: {
     guaranteeType: row.guaranteeType as GuaranteeType,
     guaranteeStatus: row.guaranteeStatus as GuaranteeStatus,
     status: row.status as RentalStatus,
+    items: row.items,
     customer: row.customer
       ? {
           ...row.customer,
@@ -78,7 +90,14 @@ export class PrismaRentalRepository implements IRentalRepository {
       where.customerId = filters.customerId;
     }
     if (filters?.category && filters.category !== 'ALL') {
-      where.category = filters.category;
+      where.AND = [
+        {
+          OR: [
+            { category: { contains: filters.category, mode: 'insensitive' } },
+            { items: { some: { category: { equals: filters.category, mode: 'insensitive' } } } },
+          ],
+        },
+      ];
     }
     if (filters?.fromDate || filters?.toDate) {
       where.rentalDate = {
@@ -92,6 +111,7 @@ export class PrismaRentalRepository implements IRentalRepository {
         { contractCode: { contains: q, mode: 'insensitive' } },
         { costumeName: { contains: q, mode: 'insensitive' } },
         { category: { contains: q, mode: 'insensitive' } },
+        { items: { some: { costumeName: { contains: q, mode: 'insensitive' } } } },
         { customer: { fullName: { contains: q, mode: 'insensitive' } } },
         { customer: { phone: { contains: q, mode: 'insensitive' } } },
         { customer: { documentId: { contains: q, mode: 'insensitive' } } },
@@ -110,7 +130,7 @@ export class PrismaRentalRepository implements IRentalRepository {
 
     const rows = await prisma.rental.findMany({
       where,
-      include: { customer: true },
+      include: { customer: true, items: true },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -130,7 +150,7 @@ export class PrismaRentalRepository implements IRentalRepository {
   async findById(id: string): Promise<Rental | null> {
     const row = await prisma.rental.findUnique({
       where: { id },
-      include: { customer: true },
+      include: { customer: true, items: true },
     });
     return row ? mapRental(row) : null;
   }
@@ -162,8 +182,21 @@ export class PrismaRentalRepository implements IRentalRepository {
         guaranteeStatus: input.guaranteeStatus,
         notes: input.notes ?? null,
         status: 'ACTIVE',
+        items:
+          input.items && input.items.length > 0
+            ? {
+                create: input.items.map((item) => ({
+                  costumeId: item.costumeId ?? null,
+                  costumeName: item.costumeName,
+                  category: item.category,
+                  piecesCount: item.piecesCount,
+                  piecesDetail: item.piecesDetail ?? null,
+                  unitPrice: item.unitPrice,
+                })),
+              }
+            : undefined,
       },
-      include: { customer: true },
+      include: { customer: true, items: true },
     });
     return mapRental(row);
   }
@@ -178,7 +211,7 @@ export class PrismaRentalRepository implements IRentalRepository {
         guaranteeStatus: input.guaranteeStatus,
         notes: input.notes ?? undefined,
       },
-      include: { customer: true },
+      include: { customer: true, items: true },
     });
     return mapRental(row);
   }
@@ -190,7 +223,7 @@ export class PrismaRentalRepository implements IRentalRepository {
         status,
         notes: notes ?? undefined,
       },
-      include: { customer: true },
+      include: { customer: true, items: true },
     });
     return mapRental(row);
   }
