@@ -197,35 +197,50 @@ export function FinanceView({
       {showExpenseForm && (
         <form
           onSubmit={handleAddExpense}
-          className="bg-white rounded-2xl border border-rose-200 p-4 grid grid-cols-1 sm:grid-cols-4 gap-3"
+          className="bg-white rounded-2xl border border-rose-200 p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
         >
-          <input
-            type="text"
-            placeholder="Motivo del gasto (ej. lavandería, fundas) *"
-            value={expenseConcept}
-            onChange={(e) => setExpenseConcept(e.target.value)}
-            className="px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm sm:col-span-2"
-            required
-          />
-          <input
-            type="number"
-            step="0.01"
-            min={0.01}
-            placeholder="Monto ($) *"
-            value={expenseAmount}
-            onChange={(e) => setExpenseAmount(e.target.value)}
-            className="px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-            required
-          />
-          <div className="flex gap-2">
-            <select
-              value={expenseMethod}
-              onChange={(e) => setExpenseMethod(e.target.value as 'CASH' | 'TRANSFER')}
-              className="px-3 py-2.5 border border-slate-300 rounded-xl text-sm flex-1"
-            >
-              <option value="CASH">Efectivo</option>
-              <option value="TRANSFER">Transferencia</option>
-            </select>
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Motivo del gasto *
+            </label>
+            <input
+              type="text"
+              placeholder="Ej. Lavandería, fundas, arreglo"
+              value={expenseConcept}
+              onChange={(e) => setExpenseConcept(e.target.value)}
+              className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Monto del gasto ($) *
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min={0.01}
+              placeholder="0.00"
+              value={expenseAmount}
+              onChange={(e) => setExpenseAmount(e.target.value)}
+              className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+              required
+            />
+          </div>
+          <div className="flex gap-2 items-end">
+            <div className="flex-1">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Método
+              </label>
+              <select
+                value={expenseMethod}
+                onChange={(e) => setExpenseMethod(e.target.value as 'CASH' | 'TRANSFER')}
+                className="w-full px-3 py-2.5 border border-stone-300 rounded-xl text-sm"
+              >
+                <option value="CASH">Efectivo</option>
+                <option value="TRANSFER">Transferencia</option>
+              </select>
+            </div>
             <button
               type="submit"
               disabled={saving}

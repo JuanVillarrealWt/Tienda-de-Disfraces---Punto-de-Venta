@@ -175,13 +175,18 @@ export function ReturnRentalModal({
             </div>
           )}
 
-          <input
-            type="text"
-            placeholder="Observaciones de devolución (opcional)"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-          />
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Observaciones de devolución (opcional)
+            </label>
+            <input
+              type="text"
+              placeholder="Ej. Entregó todo completo"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+            />
+          </div>
 
           <button
             type="submit"

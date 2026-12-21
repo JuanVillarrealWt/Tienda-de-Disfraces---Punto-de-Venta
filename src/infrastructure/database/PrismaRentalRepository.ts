@@ -8,6 +8,7 @@ import {
   RentalStatus,
 } from '@/domain/entities/types';
 import {
+  CompletePickupInput,
   CompleteReturnInput,
   CreateRentalRecordInput,
   IRentalRepository,
@@ -25,6 +26,7 @@ function mapRental(row: {
   piecesCount: number;
   piecesDetail: string | null;
   rentalDate: Date;
+  pickupDate: Date | null;
   expectedReturnDate: Date;
   actualReturnDate: Date | null;
   rentalPrice: number;
@@ -120,6 +122,8 @@ export class PrismaRentalRepository implements IRentalRepository {
 
     if (filters?.status === 'RETURNED') {
       where.status = 'RETURNED';
+    } else if (filters?.status === 'RESERVED') {
+      where.status = 'RESERVED';
     } else if (filters?.status === 'CANCELLED') {
       where.status = 'CANCELLED';
     } else if (filters?.status === 'NOT_RETURNED' || filters?.status === 'ACTIVE' || filters?.status === 'OVERDUE') {
@@ -170,6 +174,7 @@ export class PrismaRentalRepository implements IRentalRepository {
         piecesCount: input.piecesCount,
         piecesDetail: input.piecesDetail ?? null,
         rentalDate: input.rentalDate,
+        pickupDate: input.pickupDate ?? null,
         expectedReturnDate: input.expectedReturnDate,
         rentalPrice: input.rentalPrice,
         discount: input.discount,
@@ -181,7 +186,7 @@ export class PrismaRentalRepository implements IRentalRepository {
         guaranteeDescription: input.guaranteeDescription ?? null,
         guaranteeStatus: input.guaranteeStatus,
         notes: input.notes ?? null,
-        status: 'ACTIVE',
+        status: input.status ?? 'ACTIVE',
         items:
           input.items && input.items.length > 0
             ? {
@@ -195,6 +200,24 @@ export class PrismaRentalRepository implements IRentalRepository {
                 })),
               }
             : undefined,
+      },
+      include: { customer: true, items: true },
+    });
+    return mapRental(row);
+  }
+
+  async markPickedUp(id: string, input: CompletePickupInput): Promise<Rental> {
+    const row = await prisma.rental.update({
+      where: { id },
+      data: {
+        status: 'ACTIVE',
+        pickupDate: input.pickupDate,
+        hasGuarantee: input.hasGuarantee,
+        guaranteeType: input.guaranteeType,
+        guaranteeAmount: input.guaranteeAmount,
+        guaranteeDescription: input.guaranteeDescription ?? null,
+        guaranteeStatus: input.guaranteeStatus,
+        notes: input.notes ?? undefined,
       },
       include: { customer: true, items: true },
     });

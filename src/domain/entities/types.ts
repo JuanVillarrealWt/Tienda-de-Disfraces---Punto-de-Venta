@@ -30,7 +30,7 @@ export interface Costume {
   updatedAt: Date;
 }
 
-export type RentalStatus = 'ACTIVE' | 'OVERDUE' | 'RETURNED' | 'CANCELLED';
+export type RentalStatus = 'RESERVED' | 'ACTIVE' | 'OVERDUE' | 'RETURNED' | 'CANCELLED';
 export type PaymentMethod = 'CASH' | 'TRANSFER' | 'CARD' | 'OTHER';
 export type GuaranteeType = 'NONE' | 'CASH' | 'TRANSFER' | 'DOCUMENT' | 'OBJECT';
 export type GuaranteeStatus = 'NOT_APPLICABLE' | 'HELD' | 'RETURNED' | 'FORFEITED';
@@ -59,6 +59,7 @@ export interface Rental {
   piecesDetail: string | null;
   items?: RentalItem[];
   rentalDate: Date;
+  pickupDate: Date | null;
   expectedReturnDate: Date;
   actualReturnDate: Date | null;
   rentalPrice: number;
@@ -132,7 +133,7 @@ export interface AuditLog {
  * Pure domain calculation: determines if a rental is overdue relative to referenceDate.
  */
 export function isRentalOverdue(rental: Pick<Rental, 'status' | 'expectedReturnDate'>, referenceDate = new Date()): boolean {
-  if (rental.status === 'RETURNED' || rental.status === 'CANCELLED') {
+  if (rental.status === 'RETURNED' || rental.status === 'CANCELLED' || rental.status === 'RESERVED') {
     return false;
   }
   const endOfExpectedDay = new Date(rental.expectedReturnDate);

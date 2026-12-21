@@ -98,30 +98,45 @@ export function CustomersView({
             </div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input
-              type="text"
-              placeholder="Nombre completo *"
-              value={form.fullName}
-              onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-              className="w-full px-3.5 py-3 border border-slate-300 rounded-xl text-sm"
-              required
-            />
-            <input
-              type="tel"
-              placeholder="Teléfono / WhatsApp *"
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="w-full px-3.5 py-3 border border-slate-300 rounded-xl text-sm"
-              required
-            />
-            <input
-              type="text"
-              placeholder="Dirección exacta *"
-              value={form.address}
-              onChange={(e) => setForm({ ...form, address: e.target.value })}
-              className="w-full px-3.5 py-3 border border-slate-300 rounded-xl text-sm sm:col-span-2"
-              required
-            />
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Nombre completo *
+              </label>
+              <input
+                type="text"
+                placeholder="Ej. María López"
+                value={form.fullName}
+                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                className="w-full px-3.5 py-3 border border-stone-300 rounded-xl text-sm"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Teléfono / WhatsApp *
+              </label>
+              <input
+                type="tel"
+                placeholder="Ej. 0991234567"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                className="w-full px-3.5 py-3 border border-stone-300 rounded-xl text-sm"
+                required
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Dirección exacta *
+              </label>
+              <input
+                type="text"
+                placeholder="Ej. Av. Cevallos y Montalvo"
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                className="w-full px-3.5 py-3 border border-stone-300 rounded-xl text-sm"
+                required
+              />
+            </div>
           </div>
 
           <button
@@ -136,34 +151,54 @@ export function CustomersView({
 
           {showExtraFields && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input
-                type="text"
-                placeholder="Cédula / DNI (opcional)"
-                value={form.documentId}
-                onChange={(e) => setForm({ ...form, documentId: e.target.value })}
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-              />
-              <input
-                type="tel"
-                placeholder="Teléfono secundario (opcional)"
-                value={form.secondaryPhone}
-                onChange={(e) => setForm({ ...form, secondaryPhone: e.target.value })}
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-              />
-              <input
-                type="text"
-                placeholder="Referencia (ej. casa blanca frente al parque)"
-                value={form.addressReference}
-                onChange={(e) => setForm({ ...form, addressReference: e.target.value })}
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-              />
-              <input
-                type="text"
-                placeholder="Notas adicionales"
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-              />
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Cédula / DNI (opcional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ej. 1801234567"
+                  value={form.documentId}
+                  onChange={(e) => setForm({ ...form, documentId: e.target.value })}
+                  className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Teléfono secundario (opcional)
+                </label>
+                <input
+                  type="tel"
+                  placeholder="Ej. 0987654321"
+                  value={form.secondaryPhone}
+                  onChange={(e) => setForm({ ...form, secondaryPhone: e.target.value })}
+                  className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Referencia de casa (opcional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ej. Casa blanca frente al parque"
+                  value={form.addressReference}
+                  onChange={(e) => setForm({ ...form, addressReference: e.target.value })}
+                  className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Notas adicionales (opcional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ej. Cliente frecuente"
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+                />
+              </div>
             </div>
           )}
           <div className="flex justify-end">

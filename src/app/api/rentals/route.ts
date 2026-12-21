@@ -50,6 +50,8 @@ export async function POST(req: Request) {
       rentalPrice: Number(body.rentalPrice || 0),
       discount: Number(body.discount || 0),
       guaranteeAmount: Number(body.guaranteeAmount || 0),
+      isReservation: Boolean(body.isReservation),
+      pickupDate: body.pickupDate ? new Date(body.pickupDate) : null,
       expectedReturnDate: new Date(body.expectedReturnDate),
     });
     return NextResponse.json({ rental }, { status: 201 });

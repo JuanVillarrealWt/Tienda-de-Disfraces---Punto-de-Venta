@@ -46,6 +46,7 @@ export type RentalDTO = {
   piecesDetail: string | null;
   items?: RentalItemDTO[];
   rentalDate: string;
+  pickupDate: string | null;
   expectedReturnDate: string;
   actualReturnDate: string | null;
   rentalPrice: number;
@@ -58,7 +59,7 @@ export type RentalDTO = {
   guaranteeDescription: string | null;
   guaranteeStatus: 'NOT_APPLICABLE' | 'HELD' | 'RETURNED' | 'FORFEITED';
   additionalCharges: number;
-  status: 'ACTIVE' | 'OVERDUE' | 'RETURNED' | 'CANCELLED';
+  status: 'RESERVED' | 'ACTIVE' | 'OVERDUE' | 'RETURNED' | 'CANCELLED';
   notes: string | null;
 };
 

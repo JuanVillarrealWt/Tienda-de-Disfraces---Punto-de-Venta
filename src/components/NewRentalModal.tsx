@@ -62,6 +62,8 @@ export function NewRentalModal({
 
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
+  const [isReservation, setIsReservation] = useState(false);
+  const [pickupDate, setPickupDate] = useState(tomorrow.toISOString().slice(0, 10));
   const [expectedReturnDate, setExpectedReturnDate] = useState(
     tomorrow.toISOString().slice(0, 10)
   );
@@ -275,6 +277,8 @@ export function NewRentalModal({
           piecesDetail: it.piecesDetail,
           unitPrice: Number(it.unitPrice || 0),
         })),
+        isReservation,
+        pickupDate: isReservation ? pickupDate : null,
         expectedReturnDate,
         rentalPrice: Number(rentalPrice || 0),
         discount: Number(discount || 0),
@@ -408,66 +412,91 @@ export function NewRentalModal({
               </div>
 
               {!isNewCustomer ? (
-                <div className="space-y-2">
-                  <input
-                    type="text"
-                    value={customerSearch}
-                    onChange={(e) => setCustomerSearch(e.target.value)}
-                    placeholder="Buscar cliente por nombre o teléfono..."
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-                  <select
-                    value={customerId}
-                    onChange={(e) => setCustomerId(e.target.value)}
-                    className="w-full px-3.5 py-3 bg-white border border-slate-300 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500"
-                    required
-                  >
-                    <option value="">-- Selecciona un cliente --</option>
-                    {filteredCustomers.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.fullName} — {c.phone} ({c.address})
-                      </option>
-                    ))}
-                  </select>
+                <div className="space-y-2.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Buscar cliente guardado
+                    </label>
+                    <input
+                      type="text"
+                      value={customerSearch}
+                      onChange={(e) => setCustomerSearch(e.target.value)}
+                      placeholder="Escribe nombre o teléfono..."
+                      className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-teal-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Cliente seleccionado *
+                    </label>
+                    <select
+                      value={customerId}
+                      onChange={(e) => setCustomerId(e.target.value)}
+                      className="w-full px-3.5 py-3 bg-white border border-stone-300 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-teal-600"
+                      required
+                    >
+                      <option value="">-- Selecciona un cliente --</option>
+                      {filteredCustomers.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.fullName} — {c.phone} ({c.address})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-2.5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input
-                      type="text"
-                      placeholder="Nombre completo *"
-                      value={newCustomer.fullName}
-                      onChange={(e) =>
-                        setNewCustomer({ ...newCustomer, fullName: e.target.value })
-                      }
-                      className="w-full px-3.5 py-3 bg-white border border-slate-300 rounded-xl text-sm"
-                      required
-                    />
-                    <input
-                      type="tel"
-                      placeholder="Teléfono / WhatsApp *"
-                      value={newCustomer.phone}
-                      onChange={(e) =>
-                        setNewCustomer({ ...newCustomer, phone: e.target.value })
-                      }
-                      className="w-full px-3.5 py-3 bg-white border border-slate-300 rounded-xl text-sm"
-                      required
-                    />
-                    <input
-                      type="text"
-                      placeholder="Dirección *"
-                      value={newCustomer.address}
-                      onChange={(e) =>
-                        setNewCustomer({ ...newCustomer, address: e.target.value })
-                      }
-                      className="w-full px-3.5 py-3 bg-white border border-slate-300 rounded-xl text-sm sm:col-span-2"
-                      required
-                    />
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Nombre completo *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ej. María López"
+                        value={newCustomer.fullName}
+                        onChange={(e) =>
+                          setNewCustomer({ ...newCustomer, fullName: e.target.value })
+                        }
+                        className="w-full px-3.5 py-3 bg-white border border-stone-300 rounded-xl text-sm"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Teléfono / WhatsApp *
+                      </label>
+                      <input
+                        type="tel"
+                        placeholder="Ej. 0991234567"
+                        value={newCustomer.phone}
+                        onChange={(e) =>
+                          setNewCustomer({ ...newCustomer, phone: e.target.value })
+                        }
+                        className="w-full px-3.5 py-3 bg-white border border-stone-300 rounded-xl text-sm"
+                        required
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Dirección exacta *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ej. Av. Cevallos y Montalvo"
+                        value={newCustomer.address}
+                        onChange={(e) =>
+                          setNewCustomer({ ...newCustomer, address: e.target.value })
+                        }
+                        className="w-full px-3.5 py-3 bg-white border border-stone-300 rounded-xl text-sm"
+                        required
+                      />
+                    </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowExtraCustomer(!showExtraCustomer)}
-                    className="text-xs font-semibold text-indigo-600 hover:underline"
+                    className="text-xs font-semibold text-teal-700 hover:underline"
                   >
                     {showExtraCustomer
                       ? '− Ocultar cédula / referencia'
@@ -475,24 +504,34 @@ export function NewRentalModal({
                   </button>
                   {showExtraCustomer && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <input
-                        type="text"
-                        placeholder="Cédula / DNI (opcional)"
-                        value={newCustomer.documentId}
-                        onChange={(e) =>
-                          setNewCustomer({ ...newCustomer, documentId: e.target.value })
-                        }
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Referencia de casa (opcional)"
-                        value={newCustomer.addressReference}
-                        onChange={(e) =>
-                          setNewCustomer({ ...newCustomer, addressReference: e.target.value })
-                        }
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
-                      />
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Cédula / DNI (opcional)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Ej. 1801234567"
+                          value={newCustomer.documentId}
+                          onChange={(e) =>
+                            setNewCustomer({ ...newCustomer, documentId: e.target.value })
+                          }
+                          className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Referencia de casa (opcional)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Ej. Casa blanca frente al parque"
+                          value={newCustomer.addressReference}
+                          onChange={(e) =>
+                            setNewCustomer({ ...newCustomer, addressReference: e.target.value })
+                          }
+                          className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
@@ -567,14 +606,19 @@ export function NewRentalModal({
                       </div>
                     )}
 
-                    <input
-                      type="text"
-                      placeholder="¿Qué disfraz lleva? *"
-                      value={item.costumeName}
-                      onChange={(e) => updateItem(idx, { costumeName: e.target.value })}
-                      className="w-full px-3.5 py-3 bg-white border border-slate-300 rounded-xl text-sm"
-                      required
-                    />
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Nombre del disfraz *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ej. Spiderman, Princesa Elsa..."
+                        value={item.costumeName}
+                        onChange={(e) => updateItem(idx, { costumeName: e.target.value })}
+                        className="w-full px-3.5 py-3 bg-white border border-stone-300 rounded-xl text-sm"
+                        required
+                      />
+                    </div>
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
@@ -634,24 +678,34 @@ export function NewRentalModal({
 
                     {showExtraCostume && (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                        <select
-                          value={item.category}
-                          onChange={(e) => updateItem(idx, { category: e.target.value })}
-                          className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
-                        >
-                          {categories.map((cat) => (
-                            <option key={cat} value={cat}>
-                              Categoría: {cat}
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          type="text"
-                          placeholder="Detalle (ej. vestido, corona)"
-                          value={item.piecesDetail}
-                          onChange={(e) => updateItem(idx, { piecesDetail: e.target.value })}
-                          className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
-                        />
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Categoría
+                          </label>
+                          <select
+                            value={item.category}
+                            onChange={(e) => updateItem(idx, { category: e.target.value })}
+                            className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
+                          >
+                            {categories.map((cat) => (
+                              <option key={cat} value={cat}>
+                                {cat}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Detalle de piezas (opcional)
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Ej. vestido, corona, varita"
+                            value={item.piecesDetail}
+                            onChange={(e) => updateItem(idx, { piecesDetail: e.target.value })}
+                            className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
+                          />
+                        </div>
                       </div>
                     )}
                   </div>
@@ -667,23 +721,76 @@ export function NewRentalModal({
                 Agregar otro disfraz
               </button>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Fecha de devolución *
-                </label>
-                <input
-                  type="date"
-                  value={expectedReturnDate}
-                  onChange={(e) => setExpectedReturnDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
-                  required
-                />
+              <div className="space-y-3 pt-1">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    ¿Cuándo se lleva el disfraz?
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsReservation(false)}
+                      className={`py-2.5 px-3 rounded-xl text-xs font-semibold border ${
+                        !isReservation
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white text-slate-700 border-stone-300'
+                      }`}
+                    >
+                      Se lo lleva hoy
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsReservation(true)}
+                      className={`py-2.5 px-3 rounded-xl text-xs font-semibold border ${
+                        isReservation
+                          ? 'bg-sky-700 text-white border-sky-700'
+                          : 'bg-white text-slate-700 border-stone-300'
+                      }`}
+                    >
+                      Reserva (retira otro día)
+                    </button>
+                  </div>
+                </div>
+
+                <div className={`grid gap-3 ${isReservation ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+                  {isReservation && (
+                    <div>
+                      <label className="block text-xs font-semibold text-sky-800 mb-1">
+                        Fecha en que viene a retirar *
+                      </label>
+                      <input
+                        type="date"
+                        value={pickupDate}
+                        onChange={(e) => {
+                          setPickupDate(e.target.value);
+                          const nextDay = new Date(e.target.value);
+                          nextDay.setDate(nextDay.getDate() + 1);
+                          setExpectedReturnDate(nextDay.toISOString().slice(0, 10));
+                        }}
+                        className="w-full px-3.5 py-2.5 bg-white border border-sky-300 rounded-xl text-sm"
+                        required
+                      />
+                    </div>
+                  )}
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Fecha en que debe devolver *
+                    </label>
+                    <input
+                      type="date"
+                      value={expectedReturnDate}
+                      onChange={(e) => setExpectedReturnDate(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
+                      required
+                    />
+                  </div>
+                </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => setShowExtraCostume(!showExtraCostume)}
-                className="text-xs font-semibold text-indigo-600 hover:underline"
+                className="text-xs font-semibold text-teal-700 hover:underline"
               >
                 {showExtraCostume
                   ? '− Ocultar categoría y detalle de piezas'
@@ -755,47 +862,62 @@ export function NewRentalModal({
                     type="checkbox"
                     checked={hasGuarantee}
                     onChange={(e) => setHasGuarantee(e.target.checked)}
-                    className="w-5 h-5 accent-indigo-600 rounded"
+                    className="w-5 h-5 accent-teal-700 rounded"
                   />
                 </label>
 
                 {hasGuarantee && (
                   <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <select
-                      value={guaranteeType}
-                      onChange={(e) =>
-                        setGuaranteeType(
-                          e.target.value as 'CASH' | 'TRANSFER' | 'DOCUMENT' | 'OBJECT'
-                        )
-                      }
-                      className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
-                    >
-                      <option value="CASH">Dinero en efectivo</option>
-                      <option value="TRANSFER">Transferencia</option>
-                      <option value="DOCUMENT">Documento (Cédula/Licencia)</option>
-                      <option value="OBJECT">Objeto en prenda</option>
-                    </select>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Tipo de garantía
+                      </label>
+                      <select
+                        value={guaranteeType}
+                        onChange={(e) =>
+                          setGuaranteeType(
+                            e.target.value as 'CASH' | 'TRANSFER' | 'DOCUMENT' | 'OBJECT'
+                          )
+                        }
+                        className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
+                      >
+                        <option value="CASH">Dinero en efectivo</option>
+                        <option value="TRANSFER">Transferencia</option>
+                        <option value="DOCUMENT">Documento (Cédula/Licencia)</option>
+                        <option value="OBJECT">Objeto en prenda</option>
+                      </select>
+                    </div>
 
                     {guaranteeType === 'CASH' || guaranteeType === 'TRANSFER' ? (
-                      <input
-                        type="number"
-                        step="0.01"
-                        min={0.01}
-                        placeholder="Monto de garantía ($) *"
-                        value={guaranteeAmount}
-                        onChange={(e) => setGuaranteeAmount(e.target.value)}
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
-                        required
-                      />
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Monto de garantía ($) *
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min={0.01}
+                          placeholder="Ej. 20.00"
+                          value={guaranteeAmount}
+                          onChange={(e) => setGuaranteeAmount(e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
+                          required
+                        />
+                      </div>
                     ) : (
-                      <input
-                        type="text"
-                        placeholder="Qué deja (ej. Cédula original) *"
-                        value={guaranteeDescription}
-                        onChange={(e) => setGuaranteeDescription(e.target.value)}
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
-                        required
-                      />
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Qué deja de garantía *
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Ej. Cédula original"
+                          value={guaranteeDescription}
+                          onChange={(e) => setGuaranteeDescription(e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
+                          required
+                        />
+                      </div>
                     )}
                   </div>
                 )}
@@ -804,7 +926,7 @@ export function NewRentalModal({
               <button
                 type="button"
                 onClick={() => setShowExtraPayment(!showExtraPayment)}
-                className="text-xs font-semibold text-indigo-600 hover:underline"
+                className="text-xs font-semibold text-teal-700 hover:underline"
               >
                 {showExtraPayment
                   ? '− Ocultar descuento y notas'
@@ -813,22 +935,32 @@ export function NewRentalModal({
 
               {showExtraPayment && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="number"
-                    step="0.01"
-                    min={0}
-                    placeholder="Descuento ($)"
-                    value={discount}
-                    onChange={(e) => setDiscount(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Notas adicionales (opcional)"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm"
-                  />
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Descuento ($)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min={0}
+                      placeholder="0.00"
+                      value={discount}
+                      onChange={(e) => setDiscount(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Notas adicionales (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ej. Paga saldo al retirar"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
+                    />
+                  </div>
                 </div>
               )}
             </section>

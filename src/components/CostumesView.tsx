@@ -116,65 +116,100 @@ export function CostumesView({ costumes, categories, onCreated }: CostumesViewPr
             </div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input
-              type="text"
-              placeholder="Nombre del disfraz *"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm sm:col-span-2"
-              required
-            />
-            <select
-              value={form.category}
-              onChange={(e) => setForm({ ...form, category: e.target.value })}
-              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-            >
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-            <input
-              type="text"
-              placeholder="Talla (ej. M, 8-10, Única)"
-              value={form.size}
-              onChange={(e) => setForm({ ...form, size: e.target.value })}
-              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-            />
-            <input
-              type="number"
-              min={1}
-              placeholder="Nro. piezas *"
-              value={form.standardPieces}
-              onChange={(e) => setForm({ ...form, standardPieces: e.target.value })}
-              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-              required
-            />
-            <input
-              type="number"
-              step="0.01"
-              min={0}
-              placeholder="Precio sugerido ($)"
-              value={form.suggestedPrice}
-              onChange={(e) => setForm({ ...form, suggestedPrice: e.target.value })}
-              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Qué piezas incluye (ej. capa, máscara, traje)"
-              value={form.piecesDescription}
-              onChange={(e) => setForm({ ...form, piecesDescription: e.target.value })}
-              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm sm:col-span-2"
-            />
-            <input
-              type="number"
-              min={1}
-              placeholder="Cantidad disponible"
-              value={form.stockTotal}
-              onChange={(e) => setForm({ ...form, stockTotal: e.target.value })}
-              className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
-            />
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Nombre del disfraz *
+              </label>
+              <input
+                type="text"
+                placeholder="Ej. Spiderman, Princesa Elsa..."
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Categoría
+              </label>
+              <select
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+              >
+                {categories.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Talla
+              </label>
+              <input
+                type="text"
+                placeholder="Ej. M, 8-10, Única"
+                value={form.size}
+                onChange={(e) => setForm({ ...form, size: e.target.value })}
+                className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Número de piezas *
+              </label>
+              <input
+                type="number"
+                min={1}
+                placeholder="1"
+                value={form.standardPieces}
+                onChange={(e) => setForm({ ...form, standardPieces: e.target.value })}
+                className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Precio de alquiler ($)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min={0}
+                placeholder="Ej. 15.00"
+                value={form.suggestedPrice}
+                onChange={(e) => setForm({ ...form, suggestedPrice: e.target.value })}
+                className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Piezas que incluye (opcional)
+              </label>
+              <input
+                type="text"
+                placeholder="Ej. capa, máscara, traje"
+                value={form.piecesDescription}
+                onChange={(e) => setForm({ ...form, piecesDescription: e.target.value })}
+                className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Cantidad en stock *
+              </label>
+              <input
+                type="number"
+                min={1}
+                placeholder="1"
+                value={form.stockTotal}
+                onChange={(e) => setForm({ ...form, stockTotal: e.target.value })}
+                className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+              />
+            </div>
           </div>
           <div className="flex justify-end">
             <button

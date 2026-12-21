@@ -15,6 +15,7 @@ import { CostumesView } from '@/components/CostumesView';
 import { CustomersView } from '@/components/CustomersView';
 import { FinanceView } from '@/components/FinanceView';
 import { NewRentalModal } from '@/components/NewRentalModal';
+import { PickupRentalModal } from '@/components/PickupRentalModal';
 import { RentalsView } from '@/components/RentalsView';
 import { ReturnRentalModal } from '@/components/ReturnRentalModal';
 import {
@@ -74,6 +75,7 @@ export default function HomePage() {
   const [customerSearch, setCustomerSearch] = useState('');
 
   const [showNewRental, setShowNewRental] = useState(false);
+  const [pickingUpRental, setPickingUpRental] = useState<RentalDTO | null>(null);
   const [returningRental, setReturningRental] = useState<RentalDTO | null>(null);
   const [dbError, setDbError] = useState('');
 
@@ -269,6 +271,7 @@ export default function HomePage() {
             search={rentalSearch}
             onSearchChange={setRentalSearch}
             onNewRental={() => setShowNewRental(true)}
+            onPickupRental={(r) => setPickingUpRental(r)}
             onReturnRental={(r) => setReturningRental(r)}
             onCancelRental={handleCancelRental}
           />
@@ -362,6 +365,17 @@ export default function HomePage() {
           onClose={() => setShowNewRental(false)}
           onCreated={() => {
             setShowNewRental(false);
+            refreshAll();
+          }}
+        />
+      )}
+
+      {pickingUpRental && (
+        <PickupRentalModal
+          rental={pickingUpRental}
+          onClose={() => setPickingUpRental(null)}
+          onPickedUp={() => {
+            setPickingUpRental(null);
             refreshAll();
           }}
         />

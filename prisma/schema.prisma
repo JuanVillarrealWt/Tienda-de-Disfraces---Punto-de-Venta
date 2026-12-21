@@ -58,6 +58,7 @@ model Rental {
   piecesCount          Int                 @default(1)
   piecesDetail         String?
   rentalDate           DateTime            @default(now())
+  pickupDate           DateTime?
   expectedReturnDate   DateTime
   actualReturnDate     DateTime?
   rentalPrice          Float

@@ -46,10 +46,21 @@ export interface CreateRentalRequest {
   category?: string;
   piecesCount?: number;
   piecesDetail?: string | null;
+  isReservation?: boolean;
+  pickupDate?: Date | null;
   expectedReturnDate: Date;
   rentalPrice: number;
   discount?: number;
   paymentMethod: PaymentMethod;
+  hasGuarantee: boolean;
+  guaranteeType?: GuaranteeType;
+  guaranteeAmount?: number;
+  guaranteeDescription?: string | null;
+  notes?: string | null;
+}
+
+export interface PickupRentalRequest {
+  rentalId: string;
   hasGuarantee: boolean;
   guaranteeType?: GuaranteeType;
   guaranteeAmount?: number;
@@ -233,6 +244,9 @@ export class RentalUseCases {
     const count = await this.rentalRepo.countAll();
     const contractCode = `ALQ-${String(count + 1).padStart(4, '0')}`;
 
+    const isReservation = Boolean(req.isReservation);
+    const rentalStatus = isReservation ? 'RESERVED' : 'ACTIVE';
+
     const rental = await this.rentalRepo.create({
       contractCode,
       customerId,
@@ -242,7 +256,9 @@ export class RentalUseCases {
       piecesCount: totalPieces,
       piecesDetail: combinedPiecesDetail,
       items: normalizedItems,
+      status: rentalStatus,
       rentalDate: new Date(),
+      pickupDate: isReservation && req.pickupDate ? new Date(req.pickupDate) : null,
       expectedReturnDate: new Date(req.expectedReturnDate),
       rentalPrice: effectiveRentalPrice,
       discount,
@@ -266,7 +282,7 @@ export class RentalUseCases {
         amount: totalCharged,
         paymentMethod: req.paymentMethod,
         rentalId: rental.id,
-        concept: `Alquiler ${contractCode} - ${costumeNameSummary} (${customer.fullName})`,
+        concept: `${isReservation ? 'Reserva' : 'Alquiler'} ${contractCode} - ${costumeNameSummary} (${customer.fullName})`,
       });
     }
 
@@ -284,10 +300,76 @@ export class RentalUseCases {
       entityType: 'Rental',
       entityId: rental.id,
       action: 'CREATE',
-      summary: `Alquiler ${contractCode}: ${costumeNameSummary} (${totalPieces} piezas) para ${customer.fullName} — $${totalCharged.toFixed(2)}`,
+      summary: `${isReservation ? 'Reserva' : 'Alquiler'} ${contractCode}: ${costumeNameSummary} (${totalPieces} piezas) para ${customer.fullName} — $${totalCharged.toFixed(2)}`,
     });
 
     return rental;
+  }
+
+  async pickupRental(req: PickupRentalRequest): Promise<Rental> {
+    const rental = await this.rentalRepo.findById(req.rentalId);
+    if (!rental) throw new NotFoundError('Alquiler no encontrado.');
+    if (rental.status !== 'RESERVED') {
+      throw new BusinessRuleError('Solo se pueden entregar alquileres en estado Reservado.');
+    }
+
+    const hasGuarantee = Boolean(req.hasGuarantee);
+    const guaranteeType: GuaranteeType = hasGuarantee
+      ? req.guaranteeType && req.guaranteeType !== 'NONE'
+        ? req.guaranteeType
+        : 'CASH'
+      : 'NONE';
+    const guaranteeAmount =
+      hasGuarantee && (guaranteeType === 'CASH' || guaranteeType === 'TRANSFER')
+        ? Math.max(0, req.guaranteeAmount ?? 0)
+        : 0;
+    const guaranteeStatus: GuaranteeStatus = hasGuarantee ? 'HELD' : 'NOT_APPLICABLE';
+
+    if (
+      hasGuarantee &&
+      (guaranteeType === 'CASH' || guaranteeType === 'TRANSFER') &&
+      guaranteeAmount <= 0
+    ) {
+      throw new ValidationError('Ingresa el monto de la garantía en dinero.');
+    }
+    if (
+      hasGuarantee &&
+      (guaranteeType === 'DOCUMENT' || guaranteeType === 'OBJECT') &&
+      !req.guaranteeDescription?.trim()
+    ) {
+      throw new ValidationError('Describe qué deja de garantía (ej. cédula, licencia, objeto).');
+    }
+
+    const updated = await this.rentalRepo.markPickedUp(rental.id, {
+      pickupDate: new Date(),
+      hasGuarantee: hasGuarantee || rental.hasGuarantee,
+      guaranteeType: hasGuarantee ? guaranteeType : rental.guaranteeType,
+      guaranteeAmount: hasGuarantee ? guaranteeAmount : rental.guaranteeAmount,
+      guaranteeDescription: hasGuarantee
+        ? req.guaranteeDescription?.trim() || null
+        : rental.guaranteeDescription,
+      guaranteeStatus: hasGuarantee ? guaranteeStatus : rental.guaranteeStatus,
+      notes: req.notes?.trim() || rental.notes,
+    });
+
+    if (hasGuarantee && guaranteeAmount > 0) {
+      await this.financeRepo.createMovement({
+        type: 'GUARANTEE_RECEIVED',
+        amount: guaranteeAmount,
+        paymentMethod: guaranteeType === 'TRANSFER' ? 'TRANSFER' : 'CASH',
+        rentalId: rental.id,
+        concept: `Garantía recibida al retirar ${rental.contractCode}`,
+      });
+    }
+
+    await this.auditRepo.log({
+      entityType: 'Rental',
+      entityId: rental.id,
+      action: 'UPDATE',
+      summary: `Entrega de reserva ${rental.contractCode} (${rental.costumeName}). Garantía: ${hasGuarantee ? guaranteeType : 'Sin garantía nueva'}`,
+    });
+
+    return updated;
   }
 
   async returnRental(req: ReturnRentalRequest): Promise<Rental> {

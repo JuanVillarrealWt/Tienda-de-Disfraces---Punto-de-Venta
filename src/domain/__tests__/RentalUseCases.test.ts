@@ -69,9 +69,10 @@ function createInMemoryDeps() {
         piecesDetail: input.piecesDetail ?? null,
         guaranteeDescription: input.guaranteeDescription ?? null,
         notes: input.notes ?? null,
+        pickupDate: input.pickupDate ?? null,
         actualReturnDate: null,
         additionalCharges: 0,
-        status: 'ACTIVE',
+        status: input.status ?? 'ACTIVE',
         createdAt: new Date(),
         updatedAt: new Date(),
         items: input.items?.map((item, idx) => ({
@@ -87,6 +88,17 @@ function createInMemoryDeps() {
         })),
       };
       rentals.push(r);
+      return r;
+    },
+    markPickedUp: async (id, input) => {
+      const r = rentals.find((x) => x.id === id)!;
+      r.status = 'ACTIVE';
+      r.pickupDate = input.pickupDate;
+      r.hasGuarantee = input.hasGuarantee;
+      r.guaranteeType = input.guaranteeType;
+      r.guaranteeAmount = input.guaranteeAmount;
+      r.guaranteeDescription = input.guaranteeDescription ?? null;
+      r.guaranteeStatus = input.guaranteeStatus;
       return r;
     },
     markReturned: async (id, input) => {
@@ -276,5 +288,51 @@ describe('Disfraces Emily POS - Domain & Use Cases', () => {
 
     const summary = await financeUseCases.getSummary();
     expect(summary.totalNetStoreIncome).toBe(33);
+  });
+
+  it('soporta reserva pagada hoy, retiro otro día con garantía y posterior devolución', async () => {
+    const { rentalUseCases, financeUseCases } = createInMemoryDeps();
+
+    const reserved = await rentalUseCases.createRental({
+      quickCustomer: {
+        fullName: 'Ana Torres',
+        phone: '0981112233',
+        address: 'Av. Los Shyris',
+      },
+      costumeName: 'Catrina',
+      piecesCount: 5,
+      isReservation: true,
+      pickupDate: new Date(Date.now() + 86400000),
+      expectedReturnDate: new Date(Date.now() + 2 * 86400000),
+      rentalPrice: 25,
+      paymentMethod: 'TRANSFER',
+      hasGuarantee: false,
+    });
+
+    expect(reserved.status).toBe('RESERVED');
+    expect(reserved.hasGuarantee).toBe(false);
+
+    // El día que retira deja $20 de garantía en efectivo
+    const pickedUp = await rentalUseCases.pickupRental({
+      rentalId: reserved.id,
+      hasGuarantee: true,
+      guaranteeType: 'CASH',
+      guaranteeAmount: 20,
+    });
+
+    expect(pickedUp.status).toBe('ACTIVE');
+    expect(pickedUp.guaranteeStatus).toBe('HELD');
+
+    let summary = await financeUseCases.getSummary();
+    expect(summary.totalNetStoreIncome).toBe(25);
+    expect(summary.totalGuaranteesHeldNow).toBe(20);
+
+    await rentalUseCases.returnRental({
+      rentalId: reserved.id,
+      guaranteeResolution: 'RETURNED',
+    });
+
+    summary = await financeUseCases.getSummary();
+    expect(summary.totalGuaranteesHeldNow).toBe(0);
   });
 });

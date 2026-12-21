@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  CalendarClock,
   CheckCircle2,
   Package,
+  PackageCheck,
   Phone,
   Plus,
   Search,
@@ -29,12 +31,14 @@ interface RentalsViewProps {
   search: string;
   onSearchChange: (val: string) => void;
   onNewRental: () => void;
+  onPickupRental: (rental: RentalDTO) => void;
   onReturnRental: (rental: RentalDTO) => void;
   onCancelRental: (rental: RentalDTO) => void;
 }
 
 const STATUS_TABS = [
-  { id: 'NOT_RETURNED', label: 'No devueltos' },
+  { id: 'NOT_RETURNED', label: 'Por devolver' },
+  { id: 'RESERVED', label: 'Reservados (Por retirar)' },
   { id: 'OVERDUE', label: 'Atrasados' },
   { id: 'RETURNED', label: 'Devueltos' },
   { id: 'GUARANTEE_HELD', label: 'Con garantía' },
@@ -51,22 +55,28 @@ export function RentalsView({
   search,
   onSearchChange,
   onNewRental,
+  onPickupRental,
   onReturnRental,
   onCancelRental,
 }: RentalsViewProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const activeCount = rentals.filter((r) => r.status === 'ACTIVE').length;
+  const reservedCount = rentals.filter((r) => r.status === 'RESERVED').length;
   const overdueCount = rentals.filter((r) => r.status === 'OVERDUE').length;
   const guaranteeCount = rentals.filter((r) => r.guaranteeStatus === 'HELD').length;
 
   return (
     <div className="space-y-4">
       {/* Tarjetas rápidas del día */}
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-2xs">
-          <p className="text-xs text-slate-500 font-medium">Activos</p>
+          <p className="text-xs text-slate-500 font-medium">Por devolver</p>
           <p className="text-2xl font-bold text-slate-900">{activeCount}</p>
+        </div>
+        <div className="bg-white rounded-2xl p-3.5 border border-sky-200 shadow-2xs">
+          <p className="text-xs text-sky-700 font-medium">Reservados</p>
+          <p className="text-2xl font-bold text-sky-700">{reservedCount}</p>
         </div>
         <div className="bg-white rounded-2xl p-3.5 border border-rose-200 shadow-2xs">
           <p className="text-xs text-rose-700 font-medium">Atrasados</p>
@@ -141,9 +151,11 @@ export function RentalsView({
         <div className="space-y-3">
           {rentals.map((r) => {
             const isOverdue = r.status === 'OVERDUE';
+            const isReserved = r.status === 'RESERVED';
             const isReturned = r.status === 'RETURNED';
             const isCancelled = r.status === 'CANCELLED';
             const canReturn = r.status === 'ACTIVE' || r.status === 'OVERDUE';
+            const canCancel = r.status === 'ACTIVE' || r.status === 'OVERDUE' || r.status === 'RESERVED';
             const isExpanded = expandedId === r.id;
 
             return (
@@ -152,9 +164,11 @@ export function RentalsView({
                 className={`bg-white rounded-2xl border p-4 shadow-2xs transition ${
                   isOverdue
                     ? 'border-rose-300 bg-rose-50/20'
-                    : isReturned
-                      ? 'border-emerald-200'
-                      : 'border-slate-200'
+                    : isReserved
+                      ? 'border-sky-300 bg-sky-50/20'
+                      : isReturned
+                        ? 'border-emerald-200'
+                        : 'border-slate-200'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -169,6 +183,11 @@ export function RentalsView({
                       <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">
                         {r.category}
                       </span>
+                      {isReserved && (
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200 font-semibold flex items-center gap-1">
+                          <CalendarClock className="w-3 h-3" /> Reservado (Por retirar)
+                        </span>
+                      )}
                       {isOverdue && (
                         <span className="text-xs px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold flex items-center gap-1">
                           <AlertTriangle className="w-3 h-3" /> Atrasado
@@ -227,6 +246,11 @@ export function RentalsView({
                     </p>
 
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mt-1.5">
+                      {isReserved && r.pickupDate && (
+                        <span className="text-sky-700 font-semibold">
+                          Retira el: <strong>{formatDateShort(r.pickupDate)}</strong>
+                        </span>
+                      )}
                       <span>
                         Devuelve: <strong>{formatDateShort(r.expectedReturnDate)}</strong>
                       </span>
@@ -246,6 +270,16 @@ export function RentalsView({
                       )}
                     </div>
                   </div>
+
+                  {isReserved && (
+                    <button
+                      onClick={() => onPickupRental(r)}
+                      className="px-3.5 py-2.5 bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold rounded-xl shadow-xs flex items-center gap-1.5 shrink-0"
+                    >
+                      <PackageCheck className="w-4 h-4" />
+                      Entregar
+                    </button>
+                  )}
 
                   {canReturn && (
                     <button
@@ -276,7 +310,7 @@ export function RentalsView({
                         <strong>Notas:</strong> {r.notes}
                       </p>
                     )}
-                    {canReturn && (
+                    {canCancel && (
                       <div className="pt-2 flex justify-end">
                         <button
                           onClick={() => onCancelRental(r)}
