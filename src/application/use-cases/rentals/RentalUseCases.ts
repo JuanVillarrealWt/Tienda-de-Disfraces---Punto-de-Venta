@@ -77,6 +77,21 @@ export interface ReturnRentalRequest {
   notes?: string | null;
 }
 
+const DOC_GUARANTEE_LABELS: Partial<Record<GuaranteeType, string>> = {
+  CEDULA: 'Cédula',
+  PAPELETA: 'Papeleta de votación',
+  PASAPORTE: 'Pasaporte',
+};
+
+function resolveGuaranteeDescription(
+  guaranteeType: GuaranteeType,
+  rawDescription?: string | null
+): string | null {
+  const trimmed = rawDescription?.trim();
+  if (trimmed) return trimmed;
+  return DOC_GUARANTEE_LABELS[guaranteeType] ?? null;
+}
+
 export class RentalUseCases {
   constructor(
     private readonly rentalRepo: IRentalRepository,
@@ -238,8 +253,12 @@ export class RentalUseCases {
       (guaranteeType === 'DOCUMENT' || guaranteeType === 'OBJECT') &&
       !req.guaranteeDescription?.trim()
     ) {
-      throw new ValidationError('Describe qué deja de garantía (ej. cédula, licencia, objeto).');
+      throw new ValidationError('Describe qué deja de garantía.');
     }
+
+    const guaranteeDescription = hasGuarantee
+      ? resolveGuaranteeDescription(guaranteeType, req.guaranteeDescription)
+      : null;
 
     const count = await this.rentalRepo.countAll();
     const contractCode = `ALQ-${String(count + 1).padStart(4, '0')}`;
@@ -267,7 +286,7 @@ export class RentalUseCases {
       hasGuarantee,
       guaranteeType,
       guaranteeAmount,
-      guaranteeDescription: req.guaranteeDescription?.trim() || null,
+      guaranteeDescription,
       guaranteeStatus,
       notes: req.notes?.trim() || null,
     });
@@ -337,8 +356,12 @@ export class RentalUseCases {
       (guaranteeType === 'DOCUMENT' || guaranteeType === 'OBJECT') &&
       !req.guaranteeDescription?.trim()
     ) {
-      throw new ValidationError('Describe qué deja de garantía (ej. cédula, licencia, objeto).');
+      throw new ValidationError('Describe qué deja de garantía.');
     }
+
+    const guaranteeDescription = hasGuarantee
+      ? resolveGuaranteeDescription(guaranteeType, req.guaranteeDescription)
+      : null;
 
     const updated = await this.rentalRepo.markPickedUp(rental.id, {
       pickupDate: new Date(),
@@ -346,7 +369,7 @@ export class RentalUseCases {
       guaranteeType: hasGuarantee ? guaranteeType : rental.guaranteeType,
       guaranteeAmount: hasGuarantee ? guaranteeAmount : rental.guaranteeAmount,
       guaranteeDescription: hasGuarantee
-        ? req.guaranteeDescription?.trim() || null
+        ? guaranteeDescription
         : rental.guaranteeDescription,
       guaranteeStatus: hasGuarantee ? guaranteeStatus : rental.guaranteeStatus,
       notes: req.notes?.trim() || rental.notes,

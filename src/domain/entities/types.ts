@@ -32,7 +32,15 @@ export interface Costume {
 
 export type RentalStatus = 'RESERVED' | 'ACTIVE' | 'OVERDUE' | 'RETURNED' | 'CANCELLED';
 export type PaymentMethod = 'CASH' | 'TRANSFER' | 'CARD' | 'OTHER';
-export type GuaranteeType = 'NONE' | 'CASH' | 'TRANSFER' | 'DOCUMENT' | 'OBJECT';
+export type GuaranteeType =
+  | 'NONE'
+  | 'CASH'
+  | 'CEDULA'
+  | 'PAPELETA'
+  | 'PASAPORTE'
+  | 'TRANSFER'
+  | 'DOCUMENT'
+  | 'OBJECT';
 export type GuaranteeStatus = 'NOT_APPLICABLE' | 'HELD' | 'RETURNED' | 'FORFEITED';
 
 export interface RentalItem {

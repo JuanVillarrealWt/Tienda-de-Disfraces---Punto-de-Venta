@@ -61,9 +61,15 @@ export function RentalsView({
 }: RentalsViewProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const activeCount = rentals.filter((r) => r.status === 'ACTIVE').length;
-  const reservedCount = rentals.filter((r) => r.status === 'RESERVED').length;
-  const overdueCount = rentals.filter((r) => r.status === 'OVERDUE').length;
+  const countCostumes = (r: RentalDTO) => (r.items && r.items.length > 0 ? r.items.length : 1);
+
+  const activeList = rentals.filter((r) => r.status === 'ACTIVE');
+  const reservedList = rentals.filter((r) => r.status === 'RESERVED');
+  const overdueList = rentals.filter((r) => r.status === 'OVERDUE');
+
+  const activeCount = activeList.reduce((sum, r) => sum + countCostumes(r), 0);
+  const reservedCount = reservedList.reduce((sum, r) => sum + countCostumes(r), 0);
+  const overdueCount = overdueList.reduce((sum, r) => sum + countCostumes(r), 0);
   const guaranteeCount = rentals.filter((r) => r.guaranteeStatus === 'HELD').length;
 
   return (
@@ -71,16 +77,25 @@ export function RentalsView({
       {/* Tarjetas rápidas del día */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-2xs">
-          <p className="text-xs text-slate-500 font-medium">Por devolver</p>
+          <p className="text-xs text-slate-500 font-medium">Trajes por devolver</p>
           <p className="text-2xl font-bold text-slate-900">{activeCount}</p>
+          {activeList.length > 0 && activeCount !== activeList.length && (
+            <p className="text-[11px] text-slate-400">en {activeList.length} pedidos</p>
+          )}
         </div>
         <div className="bg-white rounded-2xl p-3.5 border border-sky-200 shadow-2xs">
-          <p className="text-xs text-sky-700 font-medium">Reservados</p>
+          <p className="text-xs text-sky-700 font-medium">Trajes reservados</p>
           <p className="text-2xl font-bold text-sky-700">{reservedCount}</p>
+          {reservedList.length > 0 && reservedCount !== reservedList.length && (
+            <p className="text-[11px] text-sky-600/80">en {reservedList.length} pedidos</p>
+          )}
         </div>
         <div className="bg-white rounded-2xl p-3.5 border border-rose-200 shadow-2xs">
-          <p className="text-xs text-rose-700 font-medium">Atrasados</p>
+          <p className="text-xs text-rose-700 font-medium">Trajes atrasados</p>
           <p className="text-2xl font-bold text-rose-700">{overdueCount}</p>
+          {overdueList.length > 0 && overdueCount !== overdueList.length && (
+            <p className="text-[11px] text-rose-600/80">en {overdueList.length} pedidos</p>
+          )}
         </div>
         <div className="bg-white rounded-2xl p-3.5 border border-amber-200 shadow-2xs">
           <p className="text-xs text-amber-800 font-medium">Garantías</p>

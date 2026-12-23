@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, Search, Shirt } from 'lucide-react';
+import { Pencil, Plus, Search, Shirt } from 'lucide-react';
 import { CostumeDTO, formatMoney } from './types';
 
 interface CostumesViewProps {
@@ -14,6 +14,7 @@ export function CostumesView({ costumes, categories, onCreated }: CostumesViewPr
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('ALL');
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({
     name: '',
     category: categories[0] || 'General',
@@ -37,21 +38,67 @@ export function CostumesView({ costumes, categories, onCreated }: CostumesViewPr
     return matchCat && matchSearch;
   });
 
+  function openNewForm() {
+    setEditingId(null);
+    setForm({
+      name: '',
+      category: categories[0] || 'General',
+      size: 'Única',
+      standardPieces: '1',
+      piecesDescription: '',
+      suggestedPrice: '',
+      stockTotal: '1',
+    });
+    setError('');
+    setShowForm(true);
+  }
+
+  function startEdit(c: CostumeDTO) {
+    setEditingId(c.id);
+    setForm({
+      name: c.name,
+      category: c.category,
+      size: c.size,
+      standardPieces: String(c.standardPieces),
+      piecesDescription: c.piecesDescription || '',
+      suggestedPrice: String(c.suggestedPrice),
+      stockTotal: String(c.stockTotal),
+    });
+    setError('');
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setError('');
     try {
-      const res = await fetch('/api/costumes', {
-        method: 'POST',
+      const url = editingId ? `/api/costumes/${editingId}` : '/api/costumes';
+      const method = editingId ? 'PATCH' : 'POST';
+      const payload = editingId
+        ? {
+            name: form.name,
+            category: form.category,
+            size: form.size,
+            standardPieces: Number(form.standardPieces || 1),
+            piecesDescription: form.piecesDescription || null,
+            suggestedPrice: Number(form.suggestedPrice || 0),
+            stockTotal: Number(form.stockTotal || 1),
+          }
+        : form;
+
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || 'No se pudo guardar el disfraz.');
         return;
       }
+      setEditingId(null);
       setForm({
         name: '',
         category: categories[0] || 'General',
@@ -96,7 +143,7 @@ export function CostumesView({ costumes, categories, onCreated }: CostumesViewPr
           ))}
         </select>
         <button
-          onClick={() => setShowForm(!showForm)}
+          onClick={() => (showForm ? setShowForm(false) : openNewForm())}
           className="px-5 py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 text-sm shrink-0"
         >
           <Plus className="w-5 h-5" />
@@ -109,7 +156,9 @@ export function CostumesView({ costumes, categories, onCreated }: CostumesViewPr
           onSubmit={handleSubmit}
           className="bg-white rounded-2xl border border-stone-300 p-4 space-y-3 shadow-sm"
         >
-          <h3 className="font-bold text-slate-900">Nuevo Disfraz al Catálogo</h3>
+          <h3 className="font-bold text-slate-900">
+            {editingId ? 'Editar Disfraz' : 'Nuevo Disfraz al Catálogo'}
+          </h3>
           {error && (
             <div className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">
               {error}
@@ -248,15 +297,22 @@ export function CostumesView({ costumes, categories, onCreated }: CostumesViewPr
                   {c.piecesDescription ? ` (${c.piecesDescription})` : ''}
                 </p>
               </div>
-              <div className="text-right">
+              <div className="text-right space-y-1">
                 <p className="font-bold text-teal-700">{formatMoney(c.suggestedPrice)}</p>
                 <p
-                  className={`text-xs font-semibold mt-1 ${
+                  className={`text-xs font-semibold ${
                     c.stockAvailable > 0 ? 'text-emerald-600' : 'text-rose-600'
                   }`}
                 >
                   Disp: {c.stockAvailable}/{c.stockTotal}
                 </p>
+                <button
+                  type="button"
+                  onClick={() => startEdit(c)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-lg"
+                >
+                  <Pencil className="w-3.5 h-3.5" /> Editar
+                </button>
               </div>
             </div>
           ))}

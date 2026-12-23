@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { MapPin, Phone, Plus, Search, User } from 'lucide-react';
+import { MapPin, Pencil, Phone, Plus, Search, User } from 'lucide-react';
 import { CustomerDTO } from './types';
 
 interface CustomersViewProps {
@@ -18,6 +18,7 @@ export function CustomersView({
   onCreated,
 }: CustomersViewProps) {
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [showExtraFields, setShowExtraFields] = useState(false);
   const [form, setForm] = useState({
     fullName: '',
@@ -31,21 +32,59 @@ export function CustomersView({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  function openNewForm() {
+    setEditingId(null);
+    setForm({
+      fullName: '',
+      documentId: '',
+      phone: '',
+      secondaryPhone: '',
+      address: '',
+      addressReference: '',
+      notes: '',
+    });
+    setShowExtraFields(false);
+    setError('');
+    setShowForm(true);
+  }
+
+  function startEdit(c: CustomerDTO) {
+    setEditingId(c.id);
+    setForm({
+      fullName: c.fullName,
+      documentId: c.documentId || '',
+      phone: c.phone,
+      secondaryPhone: c.secondaryPhone || '',
+      address: c.address,
+      addressReference: c.addressReference || '',
+      notes: c.notes || '',
+    });
+    setShowExtraFields(
+      Boolean(c.documentId || c.secondaryPhone || c.addressReference || c.notes)
+    );
+    setError('');
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setError('');
     try {
-      const res = await fetch('/api/customers', {
-        method: 'POST',
+      const url = editingId ? `/api/customers/${editingId}` : '/api/customers';
+      const method = editingId ? 'PATCH' : 'POST';
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'No se pudo registrar el cliente.');
+        setError(data.error || 'No se pudo guardar el cliente.');
         return;
       }
+      setEditingId(null);
       setForm({
         fullName: '',
         documentId: '',
@@ -78,7 +117,7 @@ export function CustomersView({
           />
         </div>
         <button
-          onClick={() => setShowForm(!showForm)}
+          onClick={() => (showForm ? setShowForm(false) : openNewForm())}
           className="px-5 py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 text-sm shrink-0"
         >
           <Plus className="w-5 h-5" />
@@ -91,7 +130,9 @@ export function CustomersView({
           onSubmit={handleSubmit}
           className="bg-white rounded-2xl border border-stone-300 p-4 space-y-3 shadow-sm"
         >
-          <h3 className="font-bold text-slate-900">Registrar Cliente</h3>
+          <h3 className="font-bold text-slate-900">
+            {editingId ? 'Editar Cliente' : 'Registrar Cliente'}
+          </h3>
           {error && (
             <div className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">
               {error}
@@ -225,13 +266,22 @@ export function CustomersView({
               key={c.id}
               className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-1.5"
             >
-              <div className="flex items-start justify-between">
+              <div className="flex items-start justify-between gap-2">
                 <h3 className="font-bold text-slate-900">{c.fullName}</h3>
-                {c.documentId && (
-                  <span className="text-xs font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-600">
-                    CI: {c.documentId}
-                  </span>
-                )}
+                <div className="flex items-center gap-2">
+                  {c.documentId && (
+                    <span className="text-xs font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-600">
+                      CI: {c.documentId}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => startEdit(c)}
+                    className="text-xs font-semibold text-teal-700 hover:text-teal-800 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-lg flex items-center gap-1"
+                  >
+                    <Pencil className="w-3.5 h-3.5" /> Editar
+                  </button>
+                </div>
               </div>
               <div className="flex items-center gap-2 text-sm text-teal-700 font-medium">
                 <Phone className="w-4 h-4" />

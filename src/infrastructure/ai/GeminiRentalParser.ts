@@ -29,7 +29,7 @@ Devuelve ÚNICAMENTE un JSON válido (sin markdown ni explicaciones extra) con e
   "rentalPrice": number | null,
   "paymentMethod": "CASH" | "TRANSFER" | "CARD" | "OTHER" | null,
   "hasGuarantee": boolean,
-  "guaranteeType": "NONE" | "CASH" | "TRANSFER" | "DOCUMENT" | "OBJECT",
+  "guaranteeType": "NONE" | "CASH" | "CEDULA" | "PAPELETA" | "PASAPORTE",
   "guaranteeAmount": number | null,
   "guaranteeDescription": string | null,
   "expectedReturnDate": "YYYY-MM-DD" | null,

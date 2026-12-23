@@ -54,7 +54,15 @@ export type RentalDTO = {
   totalCharged: number;
   paymentMethod: 'CASH' | 'TRANSFER' | 'CARD' | 'OTHER';
   hasGuarantee: boolean;
-  guaranteeType: 'NONE' | 'CASH' | 'TRANSFER' | 'DOCUMENT' | 'OBJECT';
+  guaranteeType:
+    | 'NONE'
+    | 'CASH'
+    | 'CEDULA'
+    | 'PAPELETA'
+    | 'PASAPORTE'
+    | 'TRANSFER'
+    | 'DOCUMENT'
+    | 'OBJECT';
   guaranteeAmount: number;
   guaranteeDescription: string | null;
   guaranteeStatus: 'NOT_APPLICABLE' | 'HELD' | 'RETURNED' | 'FORFEITED';
@@ -143,8 +151,11 @@ export const PAYMENT_LABELS: Record<string, string> = {
 export const GUARANTEE_TYPE_LABELS: Record<string, string> = {
   NONE: 'Sin garantía',
   CASH: 'Dinero en efectivo',
+  CEDULA: 'Cédula',
+  PAPELETA: 'Papeleta de votación',
+  PASAPORTE: 'Pasaporte',
   TRANSFER: 'Transferencia',
-  DOCUMENT: 'Documento (Cédula/Licencia)',
+  DOCUMENT: 'Documento',
   OBJECT: 'Objeto en prenda',
 };
 

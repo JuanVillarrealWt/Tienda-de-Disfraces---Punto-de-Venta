@@ -335,4 +335,27 @@ describe('Disfraces Emily POS - Domain & Use Cases', () => {
     summary = await financeUseCases.getSummary();
     expect(summary.totalGuaranteesHeldNow).toBe(0);
   });
+
+  it('permite garantía con Cédula, Papeleta o Pasaporte sin escribir descripción', async () => {
+    const { rentalUseCases } = createInMemoryDeps();
+
+    const rental = await rentalUseCases.createRental({
+      quickCustomer: {
+        fullName: 'Pedro Ruiz',
+        phone: '0995556677',
+        address: 'Centro',
+      },
+      costumeName: 'Pirata',
+      piecesCount: 3,
+      expectedReturnDate: new Date(Date.now() + 86400000),
+      rentalPrice: 12,
+      paymentMethod: 'CASH',
+      hasGuarantee: true,
+      guaranteeType: 'CEDULA',
+    });
+
+    expect(rental.guaranteeType).toBe('CEDULA');
+    expect(rental.guaranteeDescription).toBe('Cédula');
+    expect(rental.guaranteeStatus).toBe('HELD');
+  });
 });

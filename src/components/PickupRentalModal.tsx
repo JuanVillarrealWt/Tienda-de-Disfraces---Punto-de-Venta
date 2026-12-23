@@ -16,15 +16,20 @@ export function PickupRentalModal({
   onPickedUp,
 }: PickupRentalModalProps) {
   const [hasGuarantee, setHasGuarantee] = useState(rental.hasGuarantee);
-  const [guaranteeType, setGuaranteeType] = useState<'CASH' | 'TRANSFER' | 'DOCUMENT' | 'OBJECT'>(
-    rental.guaranteeType !== 'NONE' ? rental.guaranteeType : 'CASH'
+  const [guaranteeType, setGuaranteeType] = useState<
+    'CASH' | 'CEDULA' | 'PAPELETA' | 'PASAPORTE'
+  >(
+    rental.guaranteeType === 'CASH' ||
+      rental.guaranteeType === 'CEDULA' ||
+      rental.guaranteeType === 'PAPELETA' ||
+      rental.guaranteeType === 'PASAPORTE'
+      ? rental.guaranteeType
+      : 'CEDULA'
   );
   const [guaranteeAmount, setGuaranteeAmount] = useState(
     rental.guaranteeAmount > 0 ? String(rental.guaranteeAmount) : ''
   );
-  const [guaranteeDescription, setGuaranteeDescription] = useState(
-    rental.guaranteeDescription || ''
-  );
+  const [guaranteeDescription] = useState(rental.guaranteeDescription || '');
   const [notes, setNotes] = useState(rental.notes || '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -122,29 +127,38 @@ export function PickupRentalModal({
             {hasGuarantee && (
               <div className="space-y-2.5 pt-2 border-t border-amber-200/70">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Tipo de garantía
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    ¿Qué deja de garantía?
                   </label>
-                  <select
-                    value={guaranteeType}
-                    onChange={(e) =>
-                      setGuaranteeType(
-                        e.target.value as 'CASH' | 'TRANSFER' | 'DOCUMENT' | 'OBJECT'
-                      )
-                    }
-                    className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
-                  >
-                    <option value="CASH">Dinero en efectivo</option>
-                    <option value="TRANSFER">Transferencia</option>
-                    <option value="DOCUMENT">Documento (Cédula/Licencia)</option>
-                    <option value="OBJECT">Objeto en prenda</option>
-                  </select>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        { id: 'CEDULA', label: 'Cédula' },
+                        { id: 'PAPELETA', label: 'Papeleta' },
+                        { id: 'PASAPORTE', label: 'Pasaporte' },
+                        { id: 'CASH', label: 'Efectivo ($)' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setGuaranteeType(opt.id)}
+                        className={`py-2.5 px-2 rounded-xl text-xs font-semibold border transition ${
+                          guaranteeType === opt.id
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white text-slate-700 border-stone-300'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                {guaranteeType === 'CASH' || guaranteeType === 'TRANSFER' ? (
+                {guaranteeType === 'CASH' && (
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Monto de garantía ($) *
+                      Monto de garantía en efectivo ($) *
                     </label>
                     <input
                       type="number"
@@ -153,20 +167,6 @@ export function PickupRentalModal({
                       placeholder="Ej. 20.00"
                       value={guaranteeAmount}
                       onChange={(e) => setGuaranteeAmount(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
-                      required
-                    />
-                  </div>
-                ) : (
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Descripción de la prenda/documento *
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Ej. Cédula original"
-                      value={guaranteeDescription}
-                      onChange={(e) => setGuaranteeDescription(e.target.value)}
                       className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
                       required
                     />
