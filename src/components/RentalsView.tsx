@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Package,
   PackageCheck,
+  Pencil,
   Phone,
   Plus,
   Search,
@@ -31,6 +32,7 @@ interface RentalsViewProps {
   search: string;
   onSearchChange: (val: string) => void;
   onNewRental: () => void;
+  onEditRental: (rental: RentalDTO) => void;
   onPickupRental: (rental: RentalDTO) => void;
   onReturnRental: (rental: RentalDTO) => void;
   onCancelRental: (rental: RentalDTO) => void;
@@ -55,6 +57,7 @@ export function RentalsView({
   search,
   onSearchChange,
   onNewRental,
+  onEditRental,
   onPickupRental,
   onReturnRental,
   onCancelRental,
@@ -270,9 +273,15 @@ export function RentalsView({
                         Devuelve: <strong>{formatDateShort(r.expectedReturnDate)}</strong>
                       </span>
                       <span>
-                        Cobrado: <strong>{formatMoney(r.totalCharged)}</strong> (
+                        Total: <strong>{formatMoney(r.totalCharged)}</strong> (
                         {PAYMENT_LABELS[r.paymentMethod]})
                       </span>
+                      {r.totalCharged - (r.paidAmount ?? r.totalCharged) > 0.01 && (
+                        <span className="text-rose-700 font-bold bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">
+                          Pagado {formatMoney(r.paidAmount)} · Debe{' '}
+                          {formatMoney(r.totalCharged - r.paidAmount)}
+                        </span>
+                      )}
                       {r.hasGuarantee && (
                         <span className="text-amber-700 font-semibold flex items-center gap-1">
                           <ShieldCheck className="w-3.5 h-3.5" />
@@ -286,25 +295,37 @@ export function RentalsView({
                     </div>
                   </div>
 
-                  {isReserved && (
-                    <button
-                      onClick={() => onPickupRental(r)}
-                      className="px-3.5 py-2.5 bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold rounded-xl shadow-xs flex items-center gap-1.5 shrink-0"
-                    >
-                      <PackageCheck className="w-4 h-4" />
-                      Entregar
-                    </button>
-                  )}
+                  <div className="flex flex-col sm:flex-row gap-1.5 shrink-0">
+                    {canCancel && (
+                      <button
+                        onClick={() => onEditRental(r)}
+                        className="px-3 py-2 bg-stone-100 hover:bg-stone-200 text-slate-800 border border-stone-300 text-xs font-semibold rounded-xl flex items-center justify-center gap-1"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        Editar
+                      </button>
+                    )}
 
-                  {canReturn && (
-                    <button
-                      onClick={() => onReturnRental(r)}
-                      className="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-xs flex items-center gap-1.5 shrink-0"
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                      Devolver
-                    </button>
-                  )}
+                    {isReserved && (
+                      <button
+                        onClick={() => onPickupRental(r)}
+                        className="px-3.5 py-2.5 bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold rounded-xl shadow-xs flex items-center justify-center gap-1.5"
+                      >
+                        <PackageCheck className="w-4 h-4" />
+                        Entregar
+                      </button>
+                    )}
+
+                    {canReturn && (
+                      <button
+                        onClick={() => onReturnRental(r)}
+                        className="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-xs flex items-center justify-center gap-1.5"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        Devolver
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {isExpanded && (

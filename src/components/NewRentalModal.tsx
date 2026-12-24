@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Camera, Plus, Sparkles, Trash2, UserPlus, X } from 'lucide-react';
-import { CostumeDTO, CustomerDTO } from './types';
+import { CostumeDTO, CustomerDTO, RentalDTO } from './types';
 
 interface DraftItem {
   costumeId: string;
@@ -18,6 +18,7 @@ interface NewRentalModalProps {
   customers: CustomerDTO[];
   costumes: CostumeDTO[];
   categories: string[];
+  initialRental?: RentalDTO | null;
   onClose: () => void;
   onCreated: () => void;
 }
@@ -26,9 +27,11 @@ export function NewRentalModal({
   customers,
   costumes,
   categories,
+  initialRental,
   onClose,
   onCreated,
 }: NewRentalModalProps) {
+  const isEditing = Boolean(initialRental);
   const [showAI, setShowAI] = useState(false);
   const [aiText, setAiText] = useState('');
   const [aiImageBase64, setAiImageBase64] = useState<string | null>(null);
@@ -36,8 +39,10 @@ export function NewRentalModal({
   const [aiLoading, setAiLoading] = useState(false);
   const [aiMessage, setAiMessage] = useState('');
 
-  const [isNewCustomer, setIsNewCustomer] = useState(customers.length === 0);
-  const [customerId, setCustomerId] = useState(customers[0]?.id || '');
+  const [isNewCustomer, setIsNewCustomer] = useState(!initialRental && customers.length === 0);
+  const [customerId, setCustomerId] = useState(
+    initialRental?.customerId || customers[0]?.id || ''
+  );
   const [customerSearch, setCustomerSearch] = useState('');
   const [newCustomer, setNewCustomer] = useState({
     fullName: '',
@@ -48,37 +53,97 @@ export function NewRentalModal({
   });
 
   const defaultCategory = categories[0] || 'General';
-  const [items, setItems] = useState<DraftItem[]>([
-    {
-      costumeId: '',
-      costumeSearch: '',
-      costumeName: '',
-      category: defaultCategory,
-      piecesCount: '1',
-      piecesDetail: '',
-      unitPrice: '',
-    },
-  ]);
+  const [items, setItems] = useState<DraftItem[]>(() => {
+    if (initialRental?.items && initialRental.items.length > 0) {
+      return initialRental.items.map((it) => ({
+        costumeId: it.costumeId || '',
+        costumeSearch: '',
+        costumeName: it.costumeName,
+        category: it.category || defaultCategory,
+        piecesCount: String(it.piecesCount),
+        piecesDetail: it.piecesDetail || '',
+        unitPrice: it.unitPrice > 0 ? String(it.unitPrice) : '',
+      }));
+    }
+    if (initialRental) {
+      return [
+        {
+          costumeId: initialRental.costumeId || '',
+          costumeSearch: '',
+          costumeName: initialRental.costumeName,
+          category: initialRental.category || defaultCategory,
+          piecesCount: String(initialRental.piecesCount),
+          piecesDetail: initialRental.piecesDetail || '',
+          unitPrice: initialRental.rentalPrice > 0 ? String(initialRental.rentalPrice) : '',
+        },
+      ];
+    }
+    return [
+      {
+        costumeId: '',
+        costumeSearch: '',
+        costumeName: '',
+        category: defaultCategory,
+        piecesCount: '1',
+        piecesDetail: '',
+        unitPrice: '',
+      },
+    ];
+  });
 
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
-  const [isReservation, setIsReservation] = useState(false);
-  const [pickupDate, setPickupDate] = useState(tomorrow.toISOString().slice(0, 10));
+  const [isReservation, setIsReservation] = useState(
+    initialRental ? initialRental.status === 'RESERVED' : false
+  );
+  const [pickupDate, setPickupDate] = useState(
+    initialRental?.pickupDate
+      ? new Date(initialRental.pickupDate).toISOString().slice(0, 10)
+      : tomorrow.toISOString().slice(0, 10)
+  );
   const [expectedReturnDate, setExpectedReturnDate] = useState(
-    tomorrow.toISOString().slice(0, 10)
+    initialRental
+      ? new Date(initialRental.expectedReturnDate).toISOString().slice(0, 10)
+      : tomorrow.toISOString().slice(0, 10)
   );
 
-  const [rentalPrice, setRentalPrice] = useState('');
-  const [discount, setDiscount] = useState('0');
-  const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'TRANSFER' | 'CARD' | 'OTHER'>('CASH');
+  const [rentalPrice, setRentalPrice] = useState(
+    initialRental ? String(initialRental.rentalPrice) : ''
+  );
+  const [discount, setDiscount] = useState(
+    initialRental ? String(initialRental.discount) : '0'
+  );
+  const [isPartialPayment, setIsPartialPayment] = useState(
+    initialRental ? initialRental.paidAmount < initialRental.totalCharged : false
+  );
+  const [paidAmount, setPaidAmount] = useState(
+    initialRental ? String(initialRental.paidAmount) : ''
+  );
+  const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'TRANSFER' | 'CARD' | 'OTHER'>(
+    initialRental?.paymentMethod || 'CASH'
+  );
 
-  const [hasGuarantee, setHasGuarantee] = useState(false);
+  const [hasGuarantee, setHasGuarantee] = useState(initialRental?.hasGuarantee || false);
   const [guaranteeType, setGuaranteeType] = useState<
-    'CASH' | 'CEDULA' | 'PAPELETA' | 'PASAPORTE'
-  >('CEDULA');
-  const [guaranteeAmount, setGuaranteeAmount] = useState('');
-  const [guaranteeDescription, setGuaranteeDescription] = useState('');
-  const [notes, setNotes] = useState('');
+    'CASH' | 'CEDULA' | 'PAPELETA' | 'PASAPORTE' | 'OBJECT'
+  >(
+    initialRental?.guaranteeType === 'CASH' ||
+      initialRental?.guaranteeType === 'CEDULA' ||
+      initialRental?.guaranteeType === 'PAPELETA' ||
+      initialRental?.guaranteeType === 'PASAPORTE' ||
+      initialRental?.guaranteeType === 'OBJECT'
+      ? initialRental.guaranteeType
+      : 'CEDULA'
+  );
+  const [guaranteeAmount, setGuaranteeAmount] = useState(
+    initialRental && initialRental.guaranteeAmount > 0
+      ? String(initialRental.guaranteeAmount)
+      : ''
+  );
+  const [guaranteeDescription, setGuaranteeDescription] = useState(
+    initialRental?.guaranteeDescription || ''
+  );
+  const [notes, setNotes] = useState(initialRental?.notes || '');
   const [showExtraCustomer, setShowExtraCustomer] = useState(false);
   const [showExtraCostume, setShowExtraCostume] = useState(false);
   const [showExtraPayment, setShowExtraPayment] = useState(false);
@@ -273,6 +338,7 @@ export function NewRentalModal({
     setError('');
     setSaving(true);
     try {
+      const computedNet = Math.max(0, Number(rentalPrice || 0) - Number(discount || 0));
       const payload = {
         customerId: isNewCustomer ? undefined : customerId,
         quickCustomer: isNewCustomer ? newCustomer : undefined,
@@ -289,6 +355,7 @@ export function NewRentalModal({
         expectedReturnDate,
         rentalPrice: Number(rentalPrice || 0),
         discount: Number(discount || 0),
+        paidAmount: isPartialPayment ? Number(paidAmount || 0) : computedNet,
         paymentMethod,
         hasGuarantee,
         guaranteeType: hasGuarantee ? guaranteeType : 'NONE',
@@ -297,8 +364,10 @@ export function NewRentalModal({
         notes,
       };
 
-      const res = await fetch('/api/rentals', {
-        method: 'POST',
+      const url = isEditing && initialRental ? `/api/rentals/${initialRental.id}` : '/api/rentals';
+      const method = isEditing ? 'PATCH' : 'POST';
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
@@ -322,8 +391,12 @@ export function NewRentalModal({
       <div className="bg-white w-full max-w-2xl max-h-[94vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl shadow-2xl">
         <div className="sticky top-0 z-10 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">Nuevo Alquiler</h2>
-            <p className="text-xs text-slate-500">Completa los datos o usa la IA</p>
+            <h2 className="text-xl font-bold text-slate-900">
+              {isEditing ? `Editar Pedido ${initialRental?.contractCode}` : 'Nuevo Alquiler'}
+            </h2>
+            <p className="text-xs text-slate-500">
+              {isEditing ? 'Corrige los datos del pedido' : 'Completa los datos o usa la IA'}
+            </p>
           </div>
           <button
             type="button"
@@ -859,6 +932,52 @@ export function NewRentalModal({
                 <label className="flex items-center justify-between cursor-pointer py-1">
                   <div>
                     <span className="font-semibold text-sm text-slate-800">
+                      ¿Paga solo un abono / queda debiendo?
+                    </span>
+                    <p className="text-xs text-slate-500">
+                      Actívalo si no paga completo hoy para llevar el saldo pendiente
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={isPartialPayment}
+                    onChange={(e) => setIsPartialPayment(e.target.checked)}
+                    className="w-5 h-5 accent-teal-700 rounded"
+                  />
+                </label>
+
+                {isPartialPayment && (
+                  <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-amber-50/70 border border-amber-200 rounded-xl p-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        ¿Cuánto paga hoy? ($) *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min={0}
+                        max={netTotal}
+                        placeholder="0.00"
+                        value={paidAmount}
+                        onChange={(e) => setPaidAmount(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm font-bold"
+                        required
+                      />
+                    </div>
+                    <div className="flex flex-col justify-center">
+                      <span className="text-xs text-slate-600">Queda debiendo:</span>
+                      <span className="text-lg font-bold text-rose-700">
+                        ${Math.max(0, netTotal - Number(paidAmount || 0)).toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-2 border-t border-slate-200">
+                <label className="flex items-center justify-between cursor-pointer py-1">
+                  <div>
+                    <span className="font-semibold text-sm text-slate-800">
                       ¿Deja garantía? (Opcional)
                     </span>
                     <p className="text-xs text-slate-500">
@@ -879,13 +998,14 @@ export function NewRentalModal({
                       <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                         ¿Qué deja de garantía?
                       </label>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                         {(
                           [
                             { id: 'CEDULA', label: 'Cédula' },
                             { id: 'PAPELETA', label: 'Papeleta' },
                             { id: 'PASAPORTE', label: 'Pasaporte' },
                             { id: 'CASH', label: 'Efectivo ($)' },
+                            { id: 'OBJECT', label: 'Otros' },
                           ] as const
                         ).map((opt) => (
                           <button
@@ -916,6 +1036,22 @@ export function NewRentalModal({
                           placeholder="Ej. 20.00"
                           value={guaranteeAmount}
                           onChange={(e) => setGuaranteeAmount(e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
+                          required
+                        />
+                      </div>
+                    )}
+
+                    {guaranteeType === 'OBJECT' && (
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          ¿Qué objeto o documento deja? *
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Ej. Carnet de cooperativa, licencia..."
+                          value={guaranteeDescription}
+                          onChange={(e) => setGuaranteeDescription(e.target.value)}
                           className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
                           required
                         />

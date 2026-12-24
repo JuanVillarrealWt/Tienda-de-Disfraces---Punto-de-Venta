@@ -64,6 +64,7 @@ model Rental {
   rentalPrice          Float
   discount             Float               @default(0)
   totalCharged         Float
+  paidAmount           Float               @default(0)
   paymentMethod        String              @default("CASH")
   hasGuarantee         Boolean             @default(false)
   guaranteeType        String              @default("NONE")

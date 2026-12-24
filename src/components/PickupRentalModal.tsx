@@ -15,21 +15,30 @@ export function PickupRentalModal({
   onClose,
   onPickedUp,
 }: PickupRentalModalProps) {
+  const pendingBalance = Math.max(0, rental.totalCharged - (rental.paidAmount ?? rental.totalCharged));
+  const [additionalPayment, setAdditionalPayment] = useState(
+    pendingBalance > 0 ? pendingBalance.toFixed(2) : '0'
+  );
+  const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'TRANSFER'>('CASH');
+
   const [hasGuarantee, setHasGuarantee] = useState(rental.hasGuarantee);
   const [guaranteeType, setGuaranteeType] = useState<
-    'CASH' | 'CEDULA' | 'PAPELETA' | 'PASAPORTE'
+    'CASH' | 'CEDULA' | 'PAPELETA' | 'PASAPORTE' | 'OBJECT'
   >(
     rental.guaranteeType === 'CASH' ||
       rental.guaranteeType === 'CEDULA' ||
       rental.guaranteeType === 'PAPELETA' ||
-      rental.guaranteeType === 'PASAPORTE'
+      rental.guaranteeType === 'PASAPORTE' ||
+      rental.guaranteeType === 'OBJECT'
       ? rental.guaranteeType
       : 'CEDULA'
   );
   const [guaranteeAmount, setGuaranteeAmount] = useState(
     rental.guaranteeAmount > 0 ? String(rental.guaranteeAmount) : ''
   );
-  const [guaranteeDescription] = useState(rental.guaranteeDescription || '');
+  const [guaranteeDescription, setGuaranteeDescription] = useState(
+    rental.guaranteeDescription || ''
+  );
   const [notes, setNotes] = useState(rental.notes || '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -43,6 +52,8 @@ export function PickupRentalModal({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          additionalPayment: Number(additionalPayment || 0),
+          paymentMethod,
           hasGuarantee,
           guaranteeType: hasGuarantee ? guaranteeType : 'NONE',
           guaranteeAmount: hasGuarantee ? Number(guaranteeAmount || 0) : 0,
@@ -91,7 +102,8 @@ export function PickupRentalModal({
             </ul>
           )}
           <p className="text-slate-700">
-            Piezas a entregar: <strong>{rental.piecesCount}</strong> · Ya pagó:{' '}
+            Piezas a entregar: <strong>{rental.piecesCount}</strong> · Pagado:{' '}
+            <strong>{formatMoney(rental.paidAmount ?? rental.totalCharged)}</strong> /{' '}
             <strong>{formatMoney(rental.totalCharged)}</strong>
           </p>
           <p className="text-xs text-slate-600">
@@ -106,6 +118,43 @@ export function PickupRentalModal({
         )}
 
         <form onSubmit={handleConfirm} className="space-y-4">
+          {pendingBalance > 0 && (
+            <div className="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 space-y-2.5">
+              <p className="text-sm font-bold text-rose-900">
+                Saldo pendiente del alquiler: {formatMoney(pendingBalance)}
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    ¿Cuánto abona hoy? ($)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min={0}
+                    max={pendingBalance}
+                    value={additionalPayment}
+                    onChange={(e) => setAdditionalPayment(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-stone-300 rounded-xl text-sm font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Método de pago
+                  </label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value as 'CASH' | 'TRANSFER')}
+                    className="w-full px-3 py-2 bg-white border border-stone-300 rounded-xl text-sm"
+                  >
+                    <option value="CASH">Efectivo</option>
+                    <option value="TRANSFER">Transferencia</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-3">
             <label className="flex items-center justify-between cursor-pointer">
               <div>
@@ -130,13 +179,14 @@ export function PickupRentalModal({
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                     ¿Qué deja de garantía?
                   </label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {(
                       [
                         { id: 'CEDULA', label: 'Cédula' },
                         { id: 'PAPELETA', label: 'Papeleta' },
                         { id: 'PASAPORTE', label: 'Pasaporte' },
                         { id: 'CASH', label: 'Efectivo ($)' },
+                        { id: 'OBJECT', label: 'Otros' },
                       ] as const
                     ).map((opt) => (
                       <button
@@ -167,6 +217,22 @@ export function PickupRentalModal({
                       placeholder="Ej. 20.00"
                       value={guaranteeAmount}
                       onChange={(e) => setGuaranteeAmount(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
+                      required
+                    />
+                  </div>
+                )}
+
+                {guaranteeType === 'OBJECT' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      ¿Qué objeto o documento deja? *
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ej. Carnet de cooperativa, licencia..."
+                      value={guaranteeDescription}
+                      onChange={(e) => setGuaranteeDescription(e.target.value)}
                       className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm"
                       required
                     />

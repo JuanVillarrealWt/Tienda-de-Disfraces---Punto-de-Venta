@@ -73,6 +73,7 @@ export interface Rental {
   rentalPrice: number;
   discount: number;
   totalCharged: number;
+  paidAmount: number;
   paymentMethod: PaymentMethod;
   hasGuarantee: boolean;
   guaranteeType: GuaranteeType;

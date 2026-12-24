@@ -90,10 +90,34 @@ function createInMemoryDeps() {
       rentals.push(r);
       return r;
     },
+    update: async (id, input) => {
+      const r = rentals.find((x) => x.id === id)!;
+      Object.assign(r, {
+        ...input,
+        costumeId: input.costumeId ?? null,
+        piecesDetail: input.piecesDetail ?? null,
+        guaranteeDescription: input.guaranteeDescription ?? null,
+        notes: input.notes ?? null,
+        pickupDate: input.pickupDate ?? null,
+        items: input.items?.map((item, idx) => ({
+          id: `${id}-item-${idx + 1}`,
+          rentalId: id,
+          costumeId: item.costumeId ?? null,
+          costumeName: item.costumeName,
+          category: item.category,
+          piecesCount: item.piecesCount,
+          piecesDetail: item.piecesDetail ?? null,
+          unitPrice: item.unitPrice,
+          createdAt: new Date(),
+        })),
+      });
+      return r;
+    },
     markPickedUp: async (id, input) => {
       const r = rentals.find((x) => x.id === id)!;
       r.status = 'ACTIVE';
       r.pickupDate = input.pickupDate;
+      if (input.paidAmount !== undefined) r.paidAmount = input.paidAmount;
       r.hasGuarantee = input.hasGuarantee;
       r.guaranteeType = input.guaranteeType;
       r.guaranteeAmount = input.guaranteeAmount;
@@ -105,6 +129,7 @@ function createInMemoryDeps() {
       const r = rentals.find((x) => x.id === id)!;
       r.status = 'RETURNED';
       r.actualReturnDate = input.actualReturnDate;
+      if (input.paidAmount !== undefined) r.paidAmount = input.paidAmount;
       r.additionalCharges = input.additionalCharges;
       r.guaranteeStatus = input.guaranteeStatus;
       return r;
@@ -357,5 +382,59 @@ describe('Disfraces Emily POS - Domain & Use Cases', () => {
     expect(rental.guaranteeType).toBe('CEDULA');
     expect(rental.guaranteeDescription).toBe('Cédula');
     expect(rental.guaranteeStatus).toBe('HELD');
+  });
+
+  it('soporta abono parcial, edición de pedido y garantía Otros (carnet)', async () => {
+    const { rentalUseCases, financeUseCases } = createInMemoryDeps();
+
+    const created = await rentalUseCases.createRental({
+      quickCustomer: {
+        fullName: 'Luis Mora',
+        phone: '0998887766',
+        address: 'Ingahurco',
+      },
+      costumeName: 'Vampiro',
+      piecesCount: 3,
+      expectedReturnDate: new Date(Date.now() + 86400000),
+      rentalPrice: 20,
+      paidAmount: 10,
+      paymentMethod: 'CASH',
+      hasGuarantee: true,
+      guaranteeType: 'OBJECT',
+      guaranteeDescription: 'Carnet de cooperativa',
+    });
+
+    expect(created.paidAmount).toBe(10);
+    expect(created.totalCharged).toBe(20);
+    expect(created.guaranteeDescription).toBe('Carnet de cooperativa');
+
+    let summary = await financeUseCases.getSummary();
+    expect(summary.totalNetStoreIncome).toBe(10);
+
+    // Editar pedido para corregir precio a 25
+    const edited = await rentalUseCases.updateRental(created.id, {
+      costumeName: 'Vampiro + Capa',
+      piecesCount: 4,
+      expectedReturnDate: new Date(Date.now() + 86400000),
+      rentalPrice: 25,
+      paidAmount: 10,
+      paymentMethod: 'CASH',
+      hasGuarantee: true,
+      guaranteeType: 'OBJECT',
+      guaranteeDescription: 'Carnet de cooperativa',
+    });
+
+    expect(edited.costumeName).toBe('Vampiro + Capa');
+    expect(edited.totalCharged).toBe(25);
+
+    // Al devolver paga los $15 restantes
+    await rentalUseCases.returnRental({
+      rentalId: created.id,
+      additionalPayment: 15,
+      guaranteeResolution: 'RETURNED',
+    });
+
+    summary = await financeUseCases.getSummary();
+    expect(summary.totalNetStoreIncome).toBe(25);
   });
 });

@@ -14,6 +14,7 @@ export async function POST(
     const body = await req.json();
     const rental = await container.rentalUseCases.returnRental({
       rentalId: id,
+      additionalPayment: Number(body.additionalPayment || 0),
       lateFee: Number(body.lateFee || 0),
       damageFee: Number(body.damageFee || 0),
       feePaymentMethod: body.feePaymentMethod || 'CASH',

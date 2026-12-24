@@ -52,6 +52,7 @@ export type RentalDTO = {
   rentalPrice: number;
   discount: number;
   totalCharged: number;
+  paidAmount: number;
   paymentMethod: 'CASH' | 'TRANSFER' | 'CARD' | 'OTHER';
   hasGuarantee: boolean;
   guaranteeType:
@@ -156,7 +157,7 @@ export const GUARANTEE_TYPE_LABELS: Record<string, string> = {
   PASAPORTE: 'Pasaporte',
   TRANSFER: 'Transferencia',
   DOCUMENT: 'Documento',
-  OBJECT: 'Objeto en prenda',
+  OBJECT: 'Otro (carnet/objeto)',
 };
 
 export const MOVEMENT_LABELS: Record<string, string> = {

@@ -15,6 +15,13 @@ export function ReturnRentalModal({
   onClose,
   onReturned,
 }: ReturnRentalModalProps) {
+  const pendingBalance = Math.max(
+    0,
+    rental.totalCharged - (rental.paidAmount ?? rental.totalCharged)
+  );
+  const [additionalPayment, setAdditionalPayment] = useState(
+    pendingBalance > 0 ? pendingBalance.toFixed(2) : '0'
+  );
   const [lateFee, setLateFee] = useState('0');
   const [damageFee, setDamageFee] = useState('0');
   const [feePaymentMethod, setFeePaymentMethod] = useState<'CASH' | 'TRANSFER'>('CASH');
@@ -32,6 +39,7 @@ export function ReturnRentalModal({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          additionalPayment: Number(additionalPayment || 0),
           lateFee: Number(lateFee || 0),
           damageFee: Number(damageFee || 0),
           feePaymentMethod,
@@ -95,6 +103,28 @@ export function ReturnRentalModal({
         )}
 
         <form onSubmit={handleConfirm} className="space-y-4">
+          {pendingBalance > 0 && (
+            <div className="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 space-y-2">
+              <p className="text-sm font-bold text-rose-900">
+                Saldo pendiente del alquiler: {formatMoney(pendingBalance)}
+              </p>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  ¿Cuánto paga del saldo pendiente? ($)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  max={pendingBalance}
+                  value={additionalPayment}
+                  onChange={(e) => setAdditionalPayment(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-stone-300 rounded-xl text-sm font-bold"
+                />
+              </div>
+            </div>
+          )}
+
           {rental.hasGuarantee && (
             <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2">
               <p className="text-sm font-bold text-amber-950">
@@ -159,10 +189,10 @@ export function ReturnRentalModal({
             </div>
           </div>
 
-          {(Number(lateFee) > 0 || Number(damageFee) > 0) && (
+          {(Number(additionalPayment) > 0 || Number(lateFee) > 0 || Number(damageFee) > 0) && (
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">
-                Método de pago de cargos extra
+                Método de pago
               </label>
               <select
                 value={feePaymentMethod}

@@ -13,6 +13,7 @@ import {
   CreateRentalRecordInput,
   IRentalRepository,
   RentalFilters,
+  UpdateRentalRecordInput,
 } from '@/domain/repositories/IRentalRepository';
 import { prisma } from './prismaClient';
 
@@ -32,6 +33,7 @@ function mapRental(row: {
   rentalPrice: number;
   discount: number;
   totalCharged: number;
+  paidAmount: number;
   paymentMethod: string;
   hasGuarantee: boolean;
   guaranteeType: string;
@@ -179,6 +181,7 @@ export class PrismaRentalRepository implements IRentalRepository {
         rentalPrice: input.rentalPrice,
         discount: input.discount,
         totalCharged: input.totalCharged,
+        paidAmount: input.paidAmount,
         paymentMethod: input.paymentMethod,
         hasGuarantee: input.hasGuarantee,
         guaranteeType: input.guaranteeType,
@@ -206,12 +209,57 @@ export class PrismaRentalRepository implements IRentalRepository {
     return mapRental(row);
   }
 
+  async update(id: string, input: UpdateRentalRecordInput): Promise<Rental> {
+    await prisma.rentalItem.deleteMany({ where: { rentalId: id } });
+    const row = await prisma.rental.update({
+      where: { id },
+      data: {
+        customerId: input.customerId,
+        costumeId: input.costumeId ?? null,
+        costumeName: input.costumeName,
+        category: input.category,
+        piecesCount: input.piecesCount,
+        piecesDetail: input.piecesDetail ?? null,
+        status: input.status,
+        pickupDate: input.pickupDate ?? null,
+        expectedReturnDate: input.expectedReturnDate,
+        rentalPrice: input.rentalPrice,
+        discount: input.discount,
+        totalCharged: input.totalCharged,
+        paidAmount: input.paidAmount,
+        paymentMethod: input.paymentMethod,
+        hasGuarantee: input.hasGuarantee,
+        guaranteeType: input.guaranteeType,
+        guaranteeAmount: input.guaranteeAmount,
+        guaranteeDescription: input.guaranteeDescription ?? null,
+        guaranteeStatus: input.guaranteeStatus,
+        notes: input.notes ?? null,
+        items:
+          input.items && input.items.length > 0
+            ? {
+                create: input.items.map((item) => ({
+                  costumeId: item.costumeId ?? null,
+                  costumeName: item.costumeName,
+                  category: item.category,
+                  piecesCount: item.piecesCount,
+                  piecesDetail: item.piecesDetail ?? null,
+                  unitPrice: item.unitPrice,
+                })),
+              }
+            : undefined,
+      },
+      include: { customer: true, items: true },
+    });
+    return mapRental(row);
+  }
+
   async markPickedUp(id: string, input: CompletePickupInput): Promise<Rental> {
     const row = await prisma.rental.update({
       where: { id },
       data: {
         status: 'ACTIVE',
         pickupDate: input.pickupDate,
+        ...(input.paidAmount !== undefined ? { paidAmount: input.paidAmount } : {}),
         hasGuarantee: input.hasGuarantee,
         guaranteeType: input.guaranteeType,
         guaranteeAmount: input.guaranteeAmount,
@@ -230,6 +278,7 @@ export class PrismaRentalRepository implements IRentalRepository {
       data: {
         status: 'RETURNED',
         actualReturnDate: input.actualReturnDate,
+        ...(input.paidAmount !== undefined ? { paidAmount: input.paidAmount } : {}),
         additionalCharges: input.additionalCharges,
         guaranteeStatus: input.guaranteeStatus,
         notes: input.notes ?? undefined,

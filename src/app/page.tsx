@@ -75,6 +75,7 @@ export default function HomePage() {
   const [customerSearch, setCustomerSearch] = useState('');
 
   const [showNewRental, setShowNewRental] = useState(false);
+  const [editingRental, setEditingRental] = useState<RentalDTO | null>(null);
   const [pickingUpRental, setPickingUpRental] = useState<RentalDTO | null>(null);
   const [returningRental, setReturningRental] = useState<RentalDTO | null>(null);
   const [dbError, setDbError] = useState('');
@@ -271,6 +272,7 @@ export default function HomePage() {
             search={rentalSearch}
             onSearchChange={setRentalSearch}
             onNewRental={() => setShowNewRental(true)}
+            onEditRental={(r) => setEditingRental(r)}
             onPickupRental={(r) => setPickingUpRental(r)}
             onReturnRental={(r) => setReturningRental(r)}
             onCancelRental={handleCancelRental}
@@ -357,14 +359,19 @@ export default function HomePage() {
       </nav>
 
       {/* Modales */}
-      {showNewRental && (
+      {(showNewRental || editingRental) && (
         <NewRentalModal
           customers={customers}
           costumes={costumes}
           categories={categories}
-          onClose={() => setShowNewRental(false)}
+          initialRental={editingRental}
+          onClose={() => {
+            setShowNewRental(false);
+            setEditingRental(null);
+          }}
           onCreated={() => {
             setShowNewRental(false);
+            setEditingRental(null);
             refreshAll();
           }}
         />

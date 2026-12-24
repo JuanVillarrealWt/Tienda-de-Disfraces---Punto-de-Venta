@@ -49,6 +49,7 @@ export async function POST(req: Request) {
       piecesCount: Number(body.piecesCount || 0),
       rentalPrice: Number(body.rentalPrice || 0),
       discount: Number(body.discount || 0),
+      paidAmount: body.paidAmount !== undefined ? Number(body.paidAmount) : undefined,
       guaranteeAmount: Number(body.guaranteeAmount || 0),
       isReservation: Boolean(body.isReservation),
       pickupDate: body.pickupDate ? new Date(body.pickupDate) : null,

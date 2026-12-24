@@ -40,6 +40,7 @@ export interface CreateRentalRecordInput {
   rentalPrice: number;
   discount: number;
   totalCharged: number;
+  paidAmount: number;
   paymentMethod: PaymentMethod;
   hasGuarantee: boolean;
   guaranteeType: GuaranteeType;
@@ -51,6 +52,7 @@ export interface CreateRentalRecordInput {
 
 export interface CompleteReturnInput {
   actualReturnDate: Date;
+  paidAmount?: number;
   additionalCharges: number;
   guaranteeStatus: GuaranteeStatus;
   notes?: string | null;
@@ -58,6 +60,31 @@ export interface CompleteReturnInput {
 
 export interface CompletePickupInput {
   pickupDate: Date;
+  paidAmount?: number;
+  hasGuarantee: boolean;
+  guaranteeType: GuaranteeType;
+  guaranteeAmount: number;
+  guaranteeDescription?: string | null;
+  guaranteeStatus: GuaranteeStatus;
+  notes?: string | null;
+}
+
+export interface UpdateRentalRecordInput {
+  customerId: string;
+  costumeId?: string | null;
+  costumeName: string;
+  category: string;
+  piecesCount: number;
+  piecesDetail?: string | null;
+  items?: CreateRentalItemRecordInput[];
+  status: RentalStatus;
+  pickupDate?: Date | null;
+  expectedReturnDate: Date;
+  rentalPrice: number;
+  discount: number;
+  totalCharged: number;
+  paidAmount: number;
+  paymentMethod: PaymentMethod;
   hasGuarantee: boolean;
   guaranteeType: GuaranteeType;
   guaranteeAmount: number;
@@ -71,6 +98,7 @@ export interface IRentalRepository {
   findById(id: string): Promise<Rental | null>;
   countAll(): Promise<number>;
   create(input: CreateRentalRecordInput): Promise<Rental>;
+  update(id: string, input: UpdateRentalRecordInput): Promise<Rental>;
   markPickedUp(id: string, input: CompletePickupInput): Promise<Rental>;
   markReturned(id: string, input: CompleteReturnInput): Promise<Rental>;
   updateStatus(id: string, status: RentalStatus, notes?: string | null): Promise<Rental>;
