@@ -95,8 +95,10 @@ model RentalItem {
   category     String   @default("General")
   piecesCount  Int      @default(1)
   piecesDetail String?
-  unitPrice    Float    @default(0)
-  createdAt    DateTime @default(now())
+  unitPrice    Float     @default(0)
+  returned     Boolean   @default(false)
+  returnedAt   DateTime?
+  createdAt    DateTime  @default(now())
 
   @@index([rentalId])
   @@index([costumeId])

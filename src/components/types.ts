@@ -32,6 +32,8 @@ export type RentalItemDTO = {
   piecesCount: number;
   piecesDetail: string | null;
   unitPrice: number;
+  returned: boolean;
+  returnedAt: string | null;
 };
 
 export type RentalDTO = {

@@ -52,6 +52,8 @@ export interface RentalItem {
   piecesCount: number;
   piecesDetail: string | null;
   unitPrice: number;
+  returned: boolean;
+  returnedAt: Date | null;
   createdAt: Date;
 }
 

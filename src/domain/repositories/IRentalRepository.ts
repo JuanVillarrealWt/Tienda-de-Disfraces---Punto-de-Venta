@@ -52,6 +52,8 @@ export interface CreateRentalRecordInput {
 
 export interface CompleteReturnInput {
   actualReturnDate: Date;
+  returnedItemIds?: string[];
+  markAllReturned: boolean;
   paidAmount?: number;
   additionalCharges: number;
   guaranteeStatus: GuaranteeStatus;

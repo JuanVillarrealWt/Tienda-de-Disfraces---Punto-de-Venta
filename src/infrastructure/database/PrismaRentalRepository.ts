@@ -54,6 +54,8 @@ function mapRental(row: {
     piecesCount: number;
     piecesDetail: string | null;
     unitPrice: number;
+    returned: boolean;
+    returnedAt: Date | null;
     createdAt: Date;
   }>;
   customer?: {
@@ -273,11 +275,19 @@ export class PrismaRentalRepository implements IRentalRepository {
   }
 
   async markReturned(id: string, input: CompleteReturnInput): Promise<Rental> {
+    if (input.returnedItemIds && input.returnedItemIds.length > 0) {
+      await prisma.rentalItem.updateMany({
+        where: { id: { in: input.returnedItemIds }, rentalId: id },
+        data: { returned: true, returnedAt: input.actualReturnDate },
+      });
+    }
+
     const row = await prisma.rental.update({
       where: { id },
       data: {
-        status: 'RETURNED',
-        actualReturnDate: input.actualReturnDate,
+        ...(input.markAllReturned
+          ? { status: 'RETURNED', actualReturnDate: input.actualReturnDate }
+          : {}),
         ...(input.paidAmount !== undefined ? { paidAmount: input.paidAmount } : {}),
         additionalCharges: input.additionalCharges,
         guaranteeStatus: input.guaranteeStatus,

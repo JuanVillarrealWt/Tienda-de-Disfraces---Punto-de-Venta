@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Pencil, Plus, Search, Shirt } from 'lucide-react';
+import { Pencil, Plus, Search, Shirt, X } from 'lucide-react';
 import { CostumeDTO, formatMoney } from './types';
 
 interface CostumesViewProps {
@@ -127,8 +127,18 @@ export function CostumesView({ costumes, categories, onCreated }: CostumesViewPr
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar disfraz o código..."
-            className="w-full pl-11 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm outline-none"
+            className="w-full pl-11 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-sm outline-none"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="Limpiar búsqueda"
+              className="absolute right-2.5 top-2.5 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-stone-100"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
         <select
           value={catFilter}

@@ -497,13 +497,25 @@ export function NewRentalModal({
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Buscar cliente guardado
                     </label>
-                    <input
-                      type="text"
-                      value={customerSearch}
-                      onChange={(e) => setCustomerSearch(e.target.value)}
-                      placeholder="Escribe nombre o teléfono..."
-                      className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-teal-600"
-                    />
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={customerSearch}
+                        onChange={(e) => setCustomerSearch(e.target.value)}
+                        placeholder="Escribe nombre o teléfono..."
+                        className="w-full px-3.5 pr-9 py-2.5 bg-white border border-stone-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-teal-600"
+                      />
+                      {customerSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setCustomerSearch('')}
+                          aria-label="Limpiar búsqueda"
+                          className="absolute right-2.5 top-2.5 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-stone-100"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -654,13 +666,25 @@ export function NewRentalModal({
 
                     {costumes.length > 0 && (
                       <div className="space-y-1.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200">
-                        <input
-                          type="text"
-                          value={item.costumeSearch}
-                          onChange={(e) => updateItem(idx, { costumeSearch: e.target.value })}
-                          placeholder="Buscar disfraz guardado por nombre o categoría..."
-                          className="w-full px-3 py-2 bg-white border border-stone-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-teal-600"
-                        />
+                        <div className="relative">
+                          <input
+                            type="text"
+                            value={item.costumeSearch}
+                            onChange={(e) => updateItem(idx, { costumeSearch: e.target.value })}
+                            placeholder="Buscar disfraz guardado por nombre o categoría..."
+                            className="w-full px-3 pr-8 py-2 bg-white border border-stone-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-teal-600"
+                          />
+                          {item.costumeSearch && (
+                            <button
+                              type="button"
+                              onClick={() => updateItem(idx, { costumeSearch: '' })}
+                              aria-label="Limpiar búsqueda"
+                              className="absolute right-2 top-1.5 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-stone-100"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                         <select
                           value={item.costumeId}
                           onChange={(e) => handleSelectCostume(idx, e.target.value)}

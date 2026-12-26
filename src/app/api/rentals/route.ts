@@ -13,12 +13,16 @@ export async function GET(req: Request) {
     const search = searchParams.get('search') || undefined;
     const category = searchParams.get('category') || undefined;
     const customerId = searchParams.get('customerId') || undefined;
+    const fromParam = searchParams.get('from');
+    const toParam = searchParams.get('to');
 
     const rentals = await container.rentalUseCases.listRentals({
       status,
       search,
       category,
       customerId,
+      fromDate: fromParam ? new Date(`${fromParam}T00:00:00`) : undefined,
+      toDate: toParam ? new Date(`${toParam}T23:59:59.999`) : undefined,
     });
     return NextResponse.json({ rentals });
   } catch (error) {

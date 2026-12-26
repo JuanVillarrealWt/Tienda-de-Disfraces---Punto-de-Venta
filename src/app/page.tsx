@@ -72,6 +72,8 @@ export default function HomePage() {
   const [statusFilter, setStatusFilter] = useState('NOT_RETURNED');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [rentalSearch, setRentalSearch] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [customerSearch, setCustomerSearch] = useState('');
 
   const [showNewRental, setShowNewRental] = useState(false);
@@ -95,6 +97,8 @@ export default function HomePage() {
     if (statusFilter) params.set('status', statusFilter);
     if (categoryFilter) params.set('category', categoryFilter);
     if (rentalSearch.trim()) params.set('search', rentalSearch.trim());
+    if (fromDate) params.set('from', fromDate);
+    if (toDate) params.set('to', toDate);
     const res = await fetch(`/api/rentals?${params.toString()}`);
     if (res.ok) {
       const data = await res.json();
@@ -104,7 +108,7 @@ export default function HomePage() {
       const err = await res.json();
       setDbError(err.error || 'Error al conectar con la base de datos.');
     }
-  }, [statusFilter, categoryFilter, rentalSearch]);
+  }, [statusFilter, categoryFilter, rentalSearch, fromDate, toDate]);
 
   const loadCustomers = useCallback(async () => {
     const params = new URLSearchParams();
@@ -151,7 +155,7 @@ export default function HomePage() {
     if (authenticated) {
       loadRentals();
     }
-  }, [authenticated, statusFilter, categoryFilter, rentalSearch, loadRentals]);
+  }, [authenticated, statusFilter, categoryFilter, rentalSearch, fromDate, toDate, loadRentals]);
 
   useEffect(() => {
     if (authenticated) {
@@ -271,6 +275,10 @@ export default function HomePage() {
             onCategoryFilterChange={setCategoryFilter}
             search={rentalSearch}
             onSearchChange={setRentalSearch}
+            fromDate={fromDate}
+            toDate={toDate}
+            onFromDateChange={setFromDate}
+            onToDateChange={setToDate}
             onNewRental={() => setShowNewRental(true)}
             onEditRental={(r) => setEditingRental(r)}
             onPickupRental={(r) => setPickingUpRental(r)}

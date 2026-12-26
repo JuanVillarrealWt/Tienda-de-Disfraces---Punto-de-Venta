@@ -95,6 +95,7 @@ export interface PickupRentalRequest {
 
 export interface ReturnRentalRequest {
   rentalId: string;
+  returnedItemIds?: string[];
   additionalPayment?: number;
   lateFee?: number;
   damageFee?: number;
@@ -650,17 +651,43 @@ export class RentalUseCases {
     );
     const lateFee = Math.max(0, req.lateFee ?? 0);
     const damageFee = Math.max(0, req.damageFee ?? 0);
-    const additionalCharges = lateFee + damageFee;
+    const additionalCharges = (rental.additionalCharges || 0) + lateFee + damageFee;
     const feeMethod: PaymentMethod = req.feePaymentMethod ?? 'CASH';
 
-    const guaranteeStatus: GuaranteeStatus = rental.hasGuarantee
-      ? req.guaranteeResolution === 'FORFEITED'
-        ? 'FORFEITED'
-        : 'RETURNED'
-      : 'NOT_APPLICABLE';
+    const items = rental.items ?? [];
+    const pendingItems = items.filter((it) => !it.returned);
+
+    let returnedItemIds: string[] = [];
+    let markAllReturned = true;
+
+    if (items.length > 0) {
+      if (req.returnedItemIds && req.returnedItemIds.length > 0) {
+        const requestedSet = new Set(req.returnedItemIds);
+        const newlyReturned = pendingItems.filter((it) => requestedSet.has(it.id));
+        if (newlyReturned.length === 0) {
+          throw new ValidationError('Selecciona al menos un disfraz para devolver.');
+        }
+        returnedItemIds = newlyReturned.map((it) => it.id);
+        markAllReturned = newlyReturned.length >= pendingItems.length;
+      } else {
+        // Sin lista explícita: devolver todos los pendientes
+        returnedItemIds = pendingItems.map((it) => it.id);
+        markAllReturned = true;
+      }
+    }
+
+    const guaranteeStatus: GuaranteeStatus = !markAllReturned
+      ? rental.guaranteeStatus
+      : rental.hasGuarantee
+        ? req.guaranteeResolution === 'FORFEITED'
+          ? 'FORFEITED'
+          : 'RETURNED'
+        : 'NOT_APPLICABLE';
 
     const updated = await this.rentalRepo.markReturned(rental.id, {
       actualReturnDate: new Date(),
+      returnedItemIds,
+      markAllReturned,
       paidAmount: nextPaidAmount,
       additionalCharges,
       guaranteeStatus,
@@ -678,9 +705,10 @@ export class RentalUseCases {
     }
 
     const stockToRestore = new Map<string, number>();
-    if (rental.items && rental.items.length > 0) {
-      for (const item of rental.items) {
-        if (item.costumeId) {
+    if (items.length > 0) {
+      const returnedSet = new Set(returnedItemIds);
+      for (const item of items) {
+        if (returnedSet.has(item.id) && item.costumeId) {
           stockToRestore.set(item.costumeId, (stockToRestore.get(item.costumeId) || 0) + 1);
         }
       }
@@ -711,7 +739,7 @@ export class RentalUseCases {
       });
     }
 
-    if (rental.hasGuarantee && rental.guaranteeAmount > 0) {
+    if (markAllReturned && rental.hasGuarantee && rental.guaranteeAmount > 0) {
       if (guaranteeStatus === 'RETURNED') {
         await this.financeRepo.createMovement({
           type: 'GUARANTEE_RETURNED',
@@ -735,7 +763,7 @@ export class RentalUseCases {
       entityType: 'Rental',
       entityId: rental.id,
       action: 'RETURN',
-      summary: `Devolución ${rental.contractCode} (${rental.costumeName}). Garantía: ${guaranteeStatus}. Cargos extra: $${additionalCharges.toFixed(2)}`,
+      summary: `${markAllReturned ? 'Devolución completa' : 'Devolución parcial'} ${rental.contractCode} (${rental.costumeName}). Garantía: ${guaranteeStatus}. Cargos extra: $${(lateFee + damageFee).toFixed(2)}`,
     });
 
     return updated;

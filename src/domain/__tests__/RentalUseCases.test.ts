@@ -84,6 +84,8 @@ function createInMemoryDeps() {
           piecesCount: item.piecesCount,
           piecesDetail: item.piecesDetail ?? null,
           unitPrice: item.unitPrice,
+          returned: false,
+          returnedAt: null,
           createdAt: new Date(),
         })),
       };
@@ -108,6 +110,8 @@ function createInMemoryDeps() {
           piecesCount: item.piecesCount,
           piecesDetail: item.piecesDetail ?? null,
           unitPrice: item.unitPrice,
+          returned: false,
+          returnedAt: null,
           createdAt: new Date(),
         })),
       });
@@ -127,8 +131,19 @@ function createInMemoryDeps() {
     },
     markReturned: async (id, input) => {
       const r = rentals.find((x) => x.id === id)!;
-      r.status = 'RETURNED';
-      r.actualReturnDate = input.actualReturnDate;
+      if (r.items && input.returnedItemIds) {
+        const set = new Set(input.returnedItemIds);
+        r.items.forEach((it) => {
+          if (set.has(it.id)) {
+            it.returned = true;
+            it.returnedAt = input.actualReturnDate;
+          }
+        });
+      }
+      if (input.markAllReturned) {
+        r.status = 'RETURNED';
+        r.actualReturnDate = input.actualReturnDate;
+      }
       if (input.paidAmount !== undefined) r.paidAmount = input.paidAmount;
       r.additionalCharges = input.additionalCharges;
       r.guaranteeStatus = input.guaranteeStatus;
@@ -436,5 +451,52 @@ describe('Disfraces Emily POS - Domain & Use Cases', () => {
 
     summary = await financeUseCases.getSummary();
     expect(summary.totalNetStoreIncome).toBe(25);
+  });
+
+  it('permite devolución parcial de trajes en un pedido manteniendo el pedido activo hasta devolver todos', async () => {
+    const { rentalUseCases } = createInMemoryDeps();
+
+    const rental = await rentalUseCases.createRental({
+      quickCustomer: {
+        fullName: 'Sofía Castro',
+        phone: '0991112244',
+        address: 'Miraflores',
+      },
+      items: [
+        { costumeName: 'Hada', piecesCount: 3, unitPrice: 12 },
+        { costumeName: 'Pirata', piecesCount: 4, unitPrice: 15 },
+      ],
+      expectedReturnDate: new Date(Date.now() + 86400000),
+      rentalPrice: 27,
+      paymentMethod: 'CASH',
+      hasGuarantee: true,
+      guaranteeType: 'CEDULA',
+    });
+
+    const firstId = rental.items![0].id;
+    const secondId = rental.items![1].id;
+
+    // Devuelve solo el primer traje
+    const partial = await rentalUseCases.returnRental({
+      rentalId: rental.id,
+      returnedItemIds: [firstId],
+      guaranteeResolution: 'RETURNED',
+    });
+
+    expect(partial.status).toBe('ACTIVE');
+    expect(partial.guaranteeStatus).toBe('HELD');
+    expect(partial.items![0].returned).toBe(true);
+    expect(partial.items![1].returned).toBe(false);
+
+    // Devuelve el segundo traje
+    const completed = await rentalUseCases.returnRental({
+      rentalId: rental.id,
+      returnedItemIds: [secondId],
+      guaranteeResolution: 'RETURNED',
+    });
+
+    expect(completed.status).toBe('RETURNED');
+    expect(completed.guaranteeStatus).toBe('RETURNED');
+    expect(completed.items![1].returned).toBe(true);
   });
 });

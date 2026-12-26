@@ -12,6 +12,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
@@ -31,6 +32,10 @@ interface RentalsViewProps {
   onCategoryFilterChange: (cat: string) => void;
   search: string;
   onSearchChange: (val: string) => void;
+  fromDate: string;
+  toDate: string;
+  onFromDateChange: (val: string) => void;
+  onToDateChange: (val: string) => void;
   onNewRental: () => void;
   onEditRental: (rental: RentalDTO) => void;
   onPickupRental: (rental: RentalDTO) => void;
@@ -56,6 +61,10 @@ export function RentalsView({
   onCategoryFilterChange,
   search,
   onSearchChange,
+  fromDate,
+  toDate,
+  onFromDateChange,
+  onToDateChange,
   onNewRental,
   onEditRental,
   onPickupRental,
@@ -64,15 +73,20 @@ export function RentalsView({
 }: RentalsViewProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const countCostumes = (r: RentalDTO) => (r.items && r.items.length > 0 ? r.items.length : 1);
+  const countPendingCostumes = (r: RentalDTO) => {
+    if (r.items && r.items.length > 0) {
+      return r.items.filter((it) => !it.returned).length;
+    }
+    return 1;
+  };
 
   const activeList = rentals.filter((r) => r.status === 'ACTIVE');
   const reservedList = rentals.filter((r) => r.status === 'RESERVED');
   const overdueList = rentals.filter((r) => r.status === 'OVERDUE');
 
-  const activeCount = activeList.reduce((sum, r) => sum + countCostumes(r), 0);
-  const reservedCount = reservedList.reduce((sum, r) => sum + countCostumes(r), 0);
-  const overdueCount = overdueList.reduce((sum, r) => sum + countCostumes(r), 0);
+  const activeCount = activeList.reduce((sum, r) => sum + countPendingCostumes(r), 0);
+  const reservedCount = reservedList.reduce((sum, r) => sum + countPendingCostumes(r), 0);
+  const overdueCount = overdueList.reduce((sum, r) => sum + countPendingCostumes(r), 0);
   const guaranteeCount = rentals.filter((r) => r.guaranteeStatus === 'HELD').length;
 
   return (
@@ -115,8 +129,18 @@ export function RentalsView({
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Buscar cliente, teléfono, disfraz o código..."
-            className="w-full pl-11 pr-4 py-2.5 bg-white border border-stone-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-teal-600"
+            className="w-full pl-11 pr-10 py-2.5 bg-white border border-stone-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-teal-600"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => onSearchChange('')}
+              aria-label="Limpiar búsqueda"
+              className="absolute right-2.5 top-2.5 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-stone-100"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
         <select
           value={categoryFilter}
@@ -137,6 +161,41 @@ export function RentalsView({
           <Plus className="w-5 h-5" />
           Nuevo Alquiler
         </button>
+      </div>
+
+      {/* Filtro por rango de fechas */}
+      <div className="flex flex-wrap items-center gap-2 bg-white border border-stone-200 rounded-2xl px-3.5 py-2.5">
+        <span className="text-xs font-semibold text-slate-600">Filtrar por fecha:</span>
+        <div className="flex items-center gap-1.5">
+          <label className="text-xs text-slate-500">Desde</label>
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(e) => onFromDateChange(e.target.value)}
+            className="px-2.5 py-1.5 border border-stone-300 rounded-lg text-xs bg-stone-50"
+          />
+        </div>
+        <div className="flex items-center gap-1.5">
+          <label className="text-xs text-slate-500">Hasta</label>
+          <input
+            type="date"
+            value={toDate}
+            onChange={(e) => onToDateChange(e.target.value)}
+            className="px-2.5 py-1.5 border border-stone-300 rounded-lg text-xs bg-stone-50"
+          />
+        </div>
+        {(fromDate || toDate) && (
+          <button
+            type="button"
+            onClick={() => {
+              onFromDateChange('');
+              onToDateChange('');
+            }}
+            className="ml-auto text-xs font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-rose-50"
+          >
+            <X className="w-3.5 h-3.5" /> Quitar fechas
+          </button>
+        )}
       </div>
 
       {/* Filtros rápidos de estado */}
@@ -240,10 +299,15 @@ export function RentalsView({
                         {r.items.map((it) => (
                           <span
                             key={it.id}
-                            className="text-[11px] bg-stone-100 text-slate-700 border border-stone-200 px-2 py-0.5 rounded-lg font-medium"
+                            className={`text-[11px] px-2 py-0.5 rounded-lg font-medium border ${
+                              it.returned
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 line-through opacity-75'
+                                : 'bg-stone-100 text-slate-700 border-stone-200'
+                            }`}
                           >
                             {it.costumeName} · {it.piecesCount} pza{it.piecesCount === 1 ? '' : 's'}
                             {it.unitPrice > 0 ? ` (${formatMoney(it.unitPrice)})` : ''}
+                            {it.returned ? ' ✓ devuelto' : ''}
                           </span>
                         ))}
                       </div>
@@ -264,6 +328,10 @@ export function RentalsView({
                     </p>
 
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mt-1.5">
+                      <span>
+                        {isReserved ? 'Reservado:' : 'Alquila:'}{' '}
+                        <strong>{formatDateShort(r.rentalDate)}</strong>
+                      </span>
                       {isReserved && r.pickupDate && (
                         <span className="text-sky-700 font-semibold">
                           Retira el: <strong>{formatDateShort(r.pickupDate)}</strong>

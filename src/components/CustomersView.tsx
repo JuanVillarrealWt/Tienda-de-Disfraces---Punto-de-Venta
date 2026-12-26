@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { MapPin, Pencil, Phone, Plus, Search, User } from 'lucide-react';
+import { MapPin, Pencil, Phone, Plus, Search, User, X } from 'lucide-react';
 import { CustomerDTO } from './types';
 
 interface CustomersViewProps {
@@ -113,8 +113,18 @@ export function CustomersView({
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Buscar cliente por nombre, teléfono, cédula o dirección..."
-            className="w-full pl-11 pr-4 py-2.5 bg-white border border-stone-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-teal-600"
+            className="w-full pl-11 pr-10 py-2.5 bg-white border border-stone-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-teal-600"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => onSearchChange('')}
+              aria-label="Limpiar búsqueda"
+              className="absolute right-2.5 top-2.5 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-stone-100"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
         <button
           onClick={() => (showForm ? setShowForm(false) : openNewForm())}
